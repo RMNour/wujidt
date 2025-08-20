@@ -1,5 +1,5 @@
 # Project Goal
-- Image Sense Ai is a model that aims to detect all objects in an image and classify them then find the exact object price and brand for each object detected like the image here : ![object detection and pricing example](docs/img/01-example.jpg)
+- Image Sense Ai is a model that aims to detect all objects in an image and classify them then find the exact object price and brand for each object detected like the image here : ![object detection and pricing example](img/01-example.jpg)
 
 # HighLevel Model Pipeline
 
