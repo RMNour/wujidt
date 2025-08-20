@@ -3,6 +3,8 @@
 
 # HighLevel Model Pipeline
 
+Pipline Diagram Here ![Pipline Diagram](img/pipeline-diagram.png)
+
 ## Ingest Image : 
 
 1. Collect Images and construct a dataset
