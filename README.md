@@ -16,7 +16,7 @@ This project can be useful for applications such as e-commerce, inventory manage
 
 ## Installation
 
-⚠️ Note: The project setup is not finalized yet. Below are placeholder instructions that will be updated when the implementation begins.
+Note: The project setup is not finalized yet. Below are placeholder instructions that will be updated when the implementation begins.
 ```bash
 # Clone the repository
 git clone https://github.com/your-org/image-sense-ai.git
@@ -33,7 +33,7 @@ pip install -r requirements.txt
 
 ## Usage
 
-⚠️ Note: This is a future usage example. Commands will change as development progresses.
+Note: This is a future usage example. Commands will change as development progresses.
 
 ```bash
 # Run the main pipeline on an input image
