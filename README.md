@@ -10,7 +10,7 @@ The pipeline will include:
 - **OCR**: extract brand names and price tags from the image.
 - **Indexing**: structure results (class, bounding box, brand, price) into a searchable format.
   
-For more details, see the [01-overview.md](01-overview.md)
+For more details, see the [01-overview.md](docs/01-overview.md)
 
 This project can be useful for applications such as e-commerce, inventory management, or price comparison.
 
