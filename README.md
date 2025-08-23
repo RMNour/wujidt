@@ -9,6 +9,8 @@ The pipeline will include:
 - **Object classification**: refine categories with a classifier.
 - **OCR**: extract brand names and price tags from the image.
 - **Indexing**: structure results (class, bounding box, brand, price) into a searchable format.
+  
+For more details, see the [01-overview.md](01-overview.md)
 
 This project can be useful for applications such as e-commerce, inventory management, or price comparison.
 
@@ -39,7 +41,7 @@ python main.py --image path/to/example.jpg
 ```
 Expected Output:
 
-- An image with bounding boxes drawn around detected objects
+- An image with each object's label and price
 
 ![01-example](https://github.com/user-attachments/assets/799e368a-1a9f-486d-9552-3b7ab49b5e54)
 
@@ -76,7 +78,7 @@ We welcome contributions from the community
 5-Open a Pull Request
 ```
 ## LICENSE
-his project is licensed under the Apache License
+This project is licensed under the Apache License
 See the [LICENSE](LICENSE) file for details.
 
 
