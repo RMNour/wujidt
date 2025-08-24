@@ -1,7 +1,9 @@
 
 # System Architecture Overview
 
-This diagram illustrates the architecture of the system, focusing on both real-time user feedback and structured data storage.
+This document details the high-level architecture and data flow for Image Sense AI, outlining how images are processed, annotated, and results are stored and returned to users.
+
+## High-Level Workflow
 
 - **Input**: User uploads an image through the API Gateway.
 - **Processing**: The image is preprocessed, features extracted, objects detected with class labels and confidence scores, and OCR applied. Results are aggregated and passed to the annotation component.
@@ -231,3 +233,4 @@ flowchart LR
     %% End
     RESP_JSON[/Return JSON Only/] --> END
     RESP_IMG[/Return Annotated Image + JSON/] --> END
+
