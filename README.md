@@ -77,7 +77,7 @@ We welcome contributions from the community
 
 5-Open a Pull Request
 ```
-## LICENSE
+## License
 This project is licensed under the Apache License
 See the [LICENSE](LICENSE) file for details.
 
