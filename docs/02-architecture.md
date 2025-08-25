@@ -119,23 +119,37 @@ flowchart TD
 
 ## Service Inputs/Outputs
 
-| Service                           | Inputs                                | Outputs                               |
-|-----------------------------------|---------------------------------------|---------------------------------------|
-| API Gateway                       | Image from User (via HTTPS)           | Validated request to Queue            |
-| Auth Service                      | Auth request                          | Auth Response (Approved/Denied)       |
-| Message Queue                     | Message from API                      | Message to Workers                    |
-| Ingest & Preprocess               | Image from Queue                      | Preprocessed Tensor Data, Errors      |
-| Feature Extraction                | Tensor Data                           | Feature Vectors, Errors               |
-| Object Detection & Classification | Feature Vectors                       | Objects, Labels, Confidence Scores, Errors |
-| OCR Engine                        | Objects, Labels, Scores               | Extracted Text, Errors                |
-| Result Aggregator                 | Objects, Labels, Scores, Text         | Structured JSON, Errors               |
-| Image Annotator                   | Structured JSON, Original Image       | Annotated Image, JSON, Complete, Errors |
-| Error Handler                     | Errors from Workers                   | Retry requests to Queue               |
-| Object Storage                    | Annotated Image                       | Stored Image URL                      |
-| NoSQL DB                          | Structured JSON                       | Stored Metadata                       |
-| Search Index                      | Structured JSON                       | Indexed Metadata                      |
-| Logging Service                   | Logs from services                    | Stored Logs                           |
-| Metrics & Monitoring              | Metrics from services                 | Performance Reports                   |
+### Client & API Layer
+| Service           | Inputs                    | Outputs                           |
+|-------------------|---------------------------|-----------------------------------|
+| API Gateway       | Image from User (via HTTPS) | Validated request to Queue      |
+| Auth Service      | Auth request              | Auth Response (Approved/Denied)   |
+
+### Messaging & Processing Layer
+| Service                      | Inputs                            | Outputs                                   |
+|------------------------------|-----------------------------------|-------------------------------------------|
+| Message Queue                | Message from API                  | Message to Workers                        |
+| Ingest & Preprocess          | Image from Queue                  | Preprocessed Tensor Data, Errors          |
+| Feature Extraction           | Tensor Data                       | Feature Vectors, Errors                   |
+| Object Detection & Classification | Feature Vectors              |Objects, Labels, Confidence Scores, Errors |
+| OCR Engine                   | Objects, Labels, Scores           | Extracted Text, Errors                    |
+| Result Aggregator            | Objects, Labels, Scores, Text     | Structured JSON, Errors                   |
+| Image Annotator              | Structured JSON, Original Image   | Annotated Image, JSON, Complete, Errors   |
+| Error Handler                | Errors from Workers               | Retry requests to Queue                   |
+
+### Storage Layer
+| Service          | Inputs                 | Outputs                   |
+|------------------|----------------------- |---------------------------|
+| Object Storage   | Annotated Image        | Stored Image URL          |
+| NoSQL DB         | Structured JSON        | Stored Metadata           |
+| Search Index     | Structured JSON        | Indexed Metadata          |
+
+### Monitoring Layer
+| Service               | Inputs                     |Outputs                   |
+|-----------------------|--------------------------- |---------------------------|
+| Logging Service       | Logs from services         | Stored Logs               |
+| Metrics & Monitoring  | Metrics from services      | Performance Reports       |
+
 
 # System Data Flow Overview
 
@@ -233,4 +247,5 @@ flowchart LR
     %% End
     RESP_JSON[/Return JSON Only/] --> END
     RESP_IMG[/Return Annotated Image + JSON/] --> END
+
 
