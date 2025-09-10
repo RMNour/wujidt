@@ -50,7 +50,7 @@ Expected Output:
 
 - An image with each object's label and price
 
-![01-example](https://github.com/user-attachments/assets/799e368a-1a9f-486d-9552-3b7ab49b5e54)
+![01-example](docs/img/01-example.jpg)
 
 - A JSON file with details like:
 ```JSON
