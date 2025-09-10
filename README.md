@@ -1,5 +1,12 @@
 # image-sense-ai
 
+## Table of Contents
+- [Overview](#overview)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Contributing](#contributing)
+- [License](#license)
+
 ## Overview
 Image Sense AI is a model that aims to detect all objects in an image and classify them, then find the exact object price and brand for each object detected.
 
