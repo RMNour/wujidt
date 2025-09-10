@@ -7,7 +7,7 @@ It is only meant as an example / demo dataset, not for full-scale training.
 
 ## File Details
 
-### 1. `samples/`
+### 1. `samples/images/`
 - Contains the raw images used for detection.
 - Example: `1071.png`.
 
