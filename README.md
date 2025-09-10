@@ -54,20 +54,33 @@ Expected Output:
 
 - A JSON file with details like:
 ```JSON
-[
-  {
-    "class": "chair",
-    "bbox": [120, 80, 200, 240],
-    "brand": "IKEA",
-    "price": "$49.99"
-  },
-  {
-    "class": "laptop",
-    "bbox": [300, 150, 480, 320],
-    "brand": "Dell",
-    "price": "$899.00"
-  }
-]
+{
+  "class": "chair",                     
+  "bbox": [120, 80, 200, 240],         
+  "brand": "IKEA",                      
+  "price": "$49.99",                    
+  "ocr": [                              // raw OCR results 
+    {
+      "text": "IKEA",                   
+      "bbox": [125, 70, 170, 95],       
+      "confidence": 0.88,               // how sure OCR is
+      "type": "brand"                   // label it as a brand 
+    },
+    {
+      "text": "$49.99",
+      "bbox": [150, 240, 190, 260],
+      "confidence": 0.85,
+      "type": "price"
+    },
+    {
+      "text": "www.ikea.com",
+      "bbox": [300, 20, 620, 40],
+      "confidence": 0.92,
+      "type": "url"                     
+    }
+  ]
+}
+
 ```
 
 ## Contributing
