@@ -1,0 +1,34 @@
+﻿# SAM Settings (أقوى نموذج)
+sam:
+  model_type: "vit_h"
+  model_path: "models/sam_vit_h_4b8939.pth"
+  device: "cuda"  # أو "cpu" إذا لم يكن لديك GPU
+
+# YOLO Settings (أقوى نموذج + أقل confidence)
+yolo:
+  model_name: "yolov8x.pt"  # الأقوى والأدق
+  confidence: 0.15  # قلل الـ threshold لاكتشاف objects أكثر
+
+# Processing Settings
+processing:
+  padding: 15
+  min_object_area: 300  # قلل لاكتشاف objects أصغر
+
+# Paths
+paths:
+  input_dir: "inputs"
+  output_dir: "outputs"
+  models_dir: "models"
+
+# Output Options
+output:
+  save_yolo_detections: true
+  save_visualizations: true
+  save_individual_masks: true
+  save_objects: true
+  clean_old_outputs: true
+
+# Logging
+logging:
+  verbose: true
+  show_progress: true
