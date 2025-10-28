@@ -1,6 +1,6 @@
 ﻿"""
 Utility functions for segmentation
-Enhanced with colored masks and combined visualizations
+ with colored masks and combined visualizations
 """
 
 import os
@@ -22,7 +22,7 @@ def clean_output_directory(output_dir: str, ask: bool = True):
         
         try:
             shutil.rmtree(output_dir)
-            print("✓ Old outputs deleted")
+            print(" Old outputs deleted")
         except Exception as e:
             print(f"Warning: Could not delete outputs: {e}")
 
@@ -343,114 +343,6 @@ def create_outlined_objects_image(image: np.ndarray, masks: list, labels: list,
     result_bgr = cv2.cvtColor(result, cv2.COLOR_RGB2BGR)
     cv2.imwrite(output_path, result_bgr)
 
-def create_yolo_format_json(image_name: str, image_shape: tuple, masks: list, 
-                           labels: list, scores: list, class_mapping: dict = None):
-    """
-    Create JSON in YOLO format with normalized bboxes
-    
-    Format:
-    {
-        "image": "image_name.png",
-        "objects": [
-            {"class_id": 0, "bbox": [x_center, y_center, width, height]},
-            ...
-        ]
-    }
-    
-    Args:
-        image_name: Name of the image file
-        image_shape: (height, width) of the image
-        masks: List of binary masks
-        labels: List of object class names
-        scores: List of confidence scores
-        class_mapping: Dict mapping class names to IDs (optional)
-        
-    Returns:
-        Dictionary in YOLO format
-    """
-    h, w = image_shape[:2]
-    
-    # Default class mapping (YOLO COCO classes subset)
-    if class_mapping is None:
-        class_mapping = {
-            'person': 0,
-            'bicycle': 1,
-            'car': 2,
-            'motorcycle': 3,
-            'bus': 5,
-            'truck': 7,
-            'traffic light': 9,
-            'stop sign': 11,
-            'chair': 56,
-            'couch': 57,
-            'bed': 59,
-            'dining table': 60,
-            'tv': 62,
-            'laptop': 63,
-            'mouse': 64,
-            'keyboard': 66,
-            'cell phone': 67,
-            'bottle': 39,
-            'wine glass': 40,
-            'cup': 41,
-            'fork': 42,
-            'knife': 43,
-            'spoon': 44,
-            'bowl': 45,
-            'banana': 46,
-            'apple': 47,
-            'orange': 49,
-            'book': 73,
-            'clock': 74,
-            'vase': 75,
-            'plant': 58,
-            'dog': 16,
-            'cat': 15,
-        }
-    
-    objects = []
-    
-    for mask, label, score in zip(masks, labels, scores):
-        # Get bounding box from mask
-        y_indices, x_indices = np.where(mask)
-        
-        if len(y_indices) == 0:
-            continue
-        
-        x_min, x_max = x_indices.min(), x_indices.max()
-        y_min, y_max = y_indices.min(), y_indices.max()
-        
-        # Calculate normalized YOLO format: [x_center, y_center, width, height]
-        bbox_width = x_max - x_min
-        bbox_height = y_max - y_min
-        x_center = (x_min + x_max) / 2.0
-        y_center = (y_min + y_max) / 2.0
-        
-        # Normalize to 0-1
-        x_center_norm = x_center / w
-        y_center_norm = y_center / h
-        width_norm = bbox_width / w
-        height_norm = bbox_height / h
-        
-        # Get class ID (default to 0 if not in mapping)
-        class_id = class_mapping.get(label, 0)
-        
-        objects.append({
-            "class_id": class_id,
-            "bbox": [
-                round(x_center_norm, 6),
-                round(y_center_norm, 6),
-                round(width_norm, 6),
-                round(height_norm, 6)
-            ],
-            "class_name": label,  # Extra info (not in YOLO standard but useful)
-            "confidence": round(float(score), 3)  # Extra info
-        })
-    
-    return {
-        "image": image_name,
-        "objects": objects
-    }
 
 def get_image_files(input_dir: str):
     """Get list of image files in directory"""
@@ -483,18 +375,10 @@ def get_distinct_colors(n: int):
         colors.append(rgb)
     
     return colors
-def create_yolo_format_json(image_name: str, image_shape: tuple, masks: list, 
-                           labels: list, scores: list, class_mapping: dict = None):
+def create_segmentation_json(image_name: str, image_shape: tuple, masks: list, 
+                            labels: list, scores: list, output_path: str):
     """
-    Create JSON in YOLO format with normalized bboxes
-    
-    Format example:
-    {
-        "image": "image_name.png",
-        "objects": [
-            {"class_id": 0, "bbox": [x_center, y_center, width, height]},
-        ]
-    }
+    Create comprehensive JSON with object details
     
     Args:
         image_name: Name of the image file
@@ -502,44 +386,88 @@ def create_yolo_format_json(image_name: str, image_shape: tuple, masks: list,
         masks: List of binary masks
         labels: List of object class names
         scores: List of confidence scores
-        class_mapping: Dict mapping class names to IDs (optional)
-        
-    Returns:
-        Dictionary in YOLO format
+        output_path: Where to save the JSON
     """
-
-def create_summary_json(image_output_dir: str, image_name: str, results: dict):
-    """Create JSON summary of segmentation results"""
     import json
     
-    base_name = os.path.splitext(image_name)[0]
+    h, w = image_shape[:2]
     
-    summary = {
-        'image_name': image_name,
-        'total_objects': len(results['labels']),
-        'objects_by_class': {},
-        'objects': []
+    # Prepare output structure
+    output = {
+        "image": image_name,
+        "image_size": {
+            "width": w,
+            "height": h
+        },
+        "objects": []
     }
     
-    # Count by class
-    for label in results['labels']:
-        summary['objects_by_class'][label] = summary['objects_by_class'].get(label, 0) + 1
+    # Process each object
+    for obj_id, (mask, label, score) in enumerate(zip(masks, labels, scores), 1):
+        # Get bounding box from mask
+        y_indices, x_indices = np.where(mask)
+        
+        if len(y_indices) == 0:
+            continue
+        
+        # Calculate bounding box
+        x_min = int(x_indices.min())
+        y_min = int(y_indices.min())
+        x_max = int(x_indices.max())
+        y_max = int(y_indices.max())
+        
+        bbox_width = x_max - x_min
+        bbox_height = y_max - y_min
+        
+        # Calculate normalized bbox (for YOLO format if needed)
+        x_center = (x_min + x_max) / 2.0
+        y_center = (y_min + y_max) / 2.0
+        
+        x_center_norm = round(x_center / w, 6)
+        y_center_norm = round(y_center / h, 6)
+        width_norm = round(bbox_width / w, 6)
+        height_norm = round(bbox_height / h, 6)
+        
+        # Calculate area
+        area = int(np.sum(mask))
+        
+        # Create object entry
+        obj_data = {
+            "id": obj_id,
+            "class": label,
+            "confidence": round(float(score), 3),
+            "bbox": {
+                "x": x_min,
+                "y": y_min,
+                "width": bbox_width,
+                "height": bbox_height
+            },
+            "bbox_normalized": {
+                "x_center": x_center_norm,
+                "y_center": y_center_norm,
+                "width": width_norm,
+                "height": height_norm
+            },
+            "area_pixels": area,
+            "area_percentage": round((area / (w * h)) * 100, 2)
+        }
+        
+        output["objects"].append(obj_data)
     
-    # Individual objects
-    for i, (label, score) in enumerate(zip(results['labels'], results['scores']), 1):
-        summary['objects'].append({
-            'id': i,
-            'class': label,
-            'confidence': float(score)
-        })
+    # Add summary statistics
+    output["summary"] = {
+        "total_objects": len(output["objects"]),
+        "objects_by_class": {}
+    }
     
-    # Fix: Use correct path
-    summary_path = os.path.join(image_output_dir, "summary.json")
+    # Count objects by class
+    for obj in output["objects"]:
+        class_name = obj["class"]
+        output["summary"]["objects_by_class"][class_name] = \
+            output["summary"]["objects_by_class"].get(class_name, 0) + 1
     
-    # Make sure directory exists
-    os.makedirs(os.path.dirname(summary_path), exist_ok=True)
+    # Save JSON
+    with open(output_path, 'w', encoding='utf-8') as f:
+        json.dump(output, f, indent=2)
     
-    with open(summary_path, 'w', encoding='utf-8') as f:
-        json.dump(summary, f, indent=4)
-    
-    return summary_path
+    return output_path

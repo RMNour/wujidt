@@ -11,8 +11,8 @@ import yaml
 # Add parent directory to path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from sense.segment.segmentation import ObjectSegmenter
-from sense.segment.utils import get_image_files, clean_output_directory
+from segment.segmentation import ObjectSegmenter
+from segment.utils import get_image_files, clean_output_directory
 
 def load_config(config_path: str):
     """Load configuration from YAML file"""
@@ -59,11 +59,11 @@ Examples:
     
     # Load config
     if not os.path.exists(args.config):
-        print(f"❌ Config file not found: {args.config}")
+        print(f" Config file not found: {args.config}")
         return
     
     config = load_config(args.config)
-    print(f"✓ Loaded config from: {args.config}\n")
+    print(f" Loaded config from: {args.config}\n")
     
     # Override config with command line arguments
     if args.device:
@@ -82,7 +82,7 @@ Examples:
     
     # Check SAM model exists
     if not os.path.exists(sam_model_path):
-        print(f"❌ SAM model not found: {sam_model_path}")
+        print(f" SAM model not found: {sam_model_path}")
         print("\nDownload SAM weights:")
         print("ViT-B: https://dl.fbaipublicfiles.com/segment_anything/sam_vit_b_01ec64.pth")
         print("ViT-L: https://dl.fbaipublicfiles.com/segment_anything/sam_vit_l_0b3195.pth")
@@ -102,7 +102,7 @@ Examples:
     # Get images
     image_files = get_image_files(input_dir)
     if not image_files:
-        print(f"❌ No images found in {input_dir}/")
+        print(f" No images found in {input_dir}/")
         print("Please add images (.jpg, .png, etc.)")
         input("\nPress Enter to exit...")
         return
@@ -146,7 +146,7 @@ Examples:
             device=config['sam']['device']
         )
     except Exception as e:
-        print(f"❌ Error initializing models: {e}")
+        print(f" Error initializing models: {e}")
         import traceback
         traceback.print_exc()
         input("\nPress Enter to exit...")
@@ -161,7 +161,7 @@ Examples:
             verbose=config['logging']['verbose']
         )
     except Exception as e:
-        print(f"❌ Error during processing: {e}")
+        print(f" Error during processing: {e}")
         import traceback
         traceback.print_exc()
     

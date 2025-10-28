@@ -30,7 +30,7 @@ class SAMModel:
         # Initialize predictor
         self.predictor = SamPredictor(self.sam)
         
-        print("✓ SAM model loaded successfully")
+        print(" SAM model loaded successfully")
         
         if self.device == "cuda":
             print(f"  GPU: {torch.cuda.get_device_name(0)}")

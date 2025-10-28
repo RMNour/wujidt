@@ -1,18 +1,18 @@
-﻿# SAM Settings (أقوى نموذج)
+﻿# SAM Settings 
 sam:
   model_type: "vit_h"
   model_path: "models/sam_vit_h_4b8939.pth"
-  device: "cuda"  # أو "cpu" إذا لم يكن لديك GPU
+  device: "cuda"  
 
-# YOLO Settings (أقوى نموذج + أقل confidence)
+# YOLO Settings 
 yolo:
-  model_name: "yolov8x.pt"  # الأقوى والأدق
-  confidence: 0.15  # قلل الـ threshold لاكتشاف objects أكثر
+  model_name: "yolov8x.pt"  
+  confidence: 0.15  
 
 # Processing Settings
 processing:
   padding: 15
-  min_object_area: 300  # قلل لاكتشاف objects أصغر
+  min_object_area: 300 
 
 # Paths
 paths:
