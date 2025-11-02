@@ -31,20 +31,16 @@ cd image-sense-ai
 python3 -m venv venv
 source venv/bin/activate      # On Windows: venv\Scripts\activate
 
-# Install dependencies (to be added in requirements.txt)
+# Install dependencies (to be finalized)
 pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
 ## Usage
 
-Note: This is a future usage example. Commands will change as development progresses.
+The project is still in the design phase and there is no runnable entry point yet. Once the first executable pipeline is available, this section will be updated with concrete commands and examples. In the meantime you can review the [architecture documentation](docs/02-architecture.md) for details about the planned workflow and data artifacts.
 
-```bash
-# Run the main pipeline on an input image
-python main.py --image path/to/example.jpg
-```
-Expected Output:
+Expected Output (planned):
 
 - An image with each object's label and price
 

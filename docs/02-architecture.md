@@ -45,7 +45,7 @@ flowchart TD
         %% Worker 2: Extracts image features (multiple instances)
         W2[Feature Extraction]
         %% Worker 3: Detects and classifies objects (multiple instances)
-        W3[Object Detection& Classification]
+        W3[Object Detection & Classification]
         %% Worker 4: Extracts text from image (multiple instances)
         W4[OCR Engine]
         %% Worker 5: Aggregates results into JSON (multiple instances)
@@ -71,7 +71,7 @@ flowchart TD
         %% Collects logs from all services for debugging
         L[Logging Service]
         %% Tracks performance metrics
-        M[Metrics &Monitoring]
+        M[Metrics & Monitoring]
     end
 
     %% Connections
@@ -247,5 +247,6 @@ flowchart LR
     %% End
     RESP_JSON[/Return JSON Only/] --> END
     RESP_IMG[/Return Annotated Image + JSON/] --> END
+
 
 
