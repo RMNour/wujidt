@@ -31,7 +31,7 @@ cd image-sense-ai
 python3 -m venv venv
 source venv/bin/activate      # On Windows: venv\Scripts\activate
 
-# Install dependencies (to be added in requirements.txt)
+# Install dependencies (to be finalized)
 pip install --upgrade pip
 pip install -r requirements.txt
 ```
