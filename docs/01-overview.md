@@ -1,20 +1,20 @@
 # Project Goal
 
-Image Sense Ai is a model that aims to detect all objects in an image and classify them then find the exact object price and brand for each object detected like the follwoing image 
+Image Sense AI is a model that aims to detect all objects in an image and classify them then find the exact object price and brand for each object detected like the following image
 
 ![object detection and pricing example](img/01-example.jpg)
 
-# HighLevel Model Pipeline
+# High-Level Model Pipeline
 
-![Pipline Diagram](img/02-pipeline-diagram.png)
+![Pipeline Diagram](img/02-pipeline-diagram.png)
 
-## Ingest Image : 
+## Ingest Image:
 
 1. Collect Images and construct a dataset
 2. Resize images to unified size e.g. 640*640
 3. Turn images to Tensors or numpy array so model can read them
 
-## Detect Objects : 
+## Detect Objects:
 
 1. Divide image to grids 
 2. Generate Feature map for the whole image
@@ -24,14 +24,14 @@ Image Sense Ai is a model that aims to detect all objects in an image and classi
 6. Output the final bounding box and class label
 
 
-## Classify Objects : 
+## Classify Objects:
 
 1. Each bounding box is cropped from the image.
 2. A classifier refines the category label.
 3. Can be part of the detection model or a separate fine-grained classifier trained on cropped product image.
 
 
-## Object Charcter Recogintion (OCR) :
+## Object Character Recogintion (OCR): 
 
 1. Extract text inside or near bounding boxes (e.g., brand names, printed price tags).
 2. Apply preprocessing: grayscale, thresholding, noise removal.
@@ -39,7 +39,7 @@ Image Sense Ai is a model that aims to detect all objects in an image and classi
 4. Postprocess text with regex or NLP to standardize brand names and parse numeric prices.
 
 
-## Index : 
+## Index:
 
 - Combine detection, classification, and OCR results into a structured record.
 Each record includes:
