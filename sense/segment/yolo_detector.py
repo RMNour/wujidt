@@ -23,7 +23,7 @@ class YOLODetector:
         # Load YOLO model (auto-downloads if not present)
         self.model = YOLO(model_name)
         
-        print(f"✓ YOLO loaded successfully")
+        print(f" YOLO loaded successfully")
         print(f"  Can detect {len(self.model.names)} classes")
         print(f"  Confidence threshold: {confidence}")
     

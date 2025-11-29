@@ -123,17 +123,28 @@ class ObjectSegmenter:
             colors = get_distinct_colors(num_objects)
             
             # Save visualization
+
             try:
-               # viz_path = f"{image_output_dir}/visualization.png"
-               #create_outlined_objects_image(image, masks, labels, scores, colors, viz_path, thickness=4)
                 from .utils import create_outlined_objects_image
                 outlined_path = f"{image_output_dir}/visualizations/{base_name}_outlined.png"
                 create_outlined_objects_image(image, masks, labels, colors, outlined_path, thickness=4)
-
                 if verbose:
                     print(f"   Visualization saved")
             except Exception as e:
                 print(f"   Warning: Could not create visualization: {e}")
+
+
+            # Save individual and combined outlines
+            try:
+                from .utils import create_individual_outlines, create_combined_outlines
+                # Create individual outlines
+                create_individual_outlines(image, masks, colors, image_output_dir,base_name, thickness=3)
+                # Create combined outline
+                create_combined_outlines(image, masks, colors, image_output_dir,base_name, thickness=3)
+                if verbose:
+                    print(f"   Individual and combined outlines saved")
+            except Exception as e:
+                print(f"   Warning: Could not create outlines: {e}")
             
             # Save objects and masks
             if verbose:

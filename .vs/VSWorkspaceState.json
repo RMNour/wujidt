@@ -1,0 +1,16 @@
+{
+  "ExpandedNodes": [
+    "",
+    "\\.github",
+    "\\.github\\ISSUE_TEMPLATE",
+    "\\configs",
+    "\\docs",
+    "\\inputs",
+    "\\outputs",
+    "\\scripts",
+    "\\sense",
+    "\\sense\\segment"
+  ],
+  "SelectedNode": "\\scripts\\train_segmentation.py",
+  "PreviewInSolutionExplorer": false
+}
