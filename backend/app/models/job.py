@@ -1,4 +1,4 @@
-from sqlalchemy import create_engine, Column, Integer, String , DateTime ,ForeignKey , Numeric, Enum
+from sqlalchemy import Column, Integer, String , DateTime ,ForeignKey , Numeric, Enum
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
 from app.database import Base
