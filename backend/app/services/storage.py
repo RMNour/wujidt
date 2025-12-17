@@ -1,0 +1,44 @@
+from fastapi import HTTPException, UploadFile
+from PIL import Image
+import io
+import uuid
+import os
+ALLOWED_CONTENT_TYPE = {
+    "image/jpeg",
+    "image/png",
+    "image/webp"
+}
+
+UPLOAD_DESTINATION = os.getenv("UPLOAD_DESTINATION")
+def validate_image(file: UploadFile):
+    if file.content_type not in ALLOWED_CONTENT_TYPE:
+        raise HTTPException (
+            status_code=400,
+            detail="Invalid image type. Allowed: JPEG, PNG, WEBP")
+    try:
+        file_bytes = file.file.read()
+
+        image = Image.open(io.BytesIO(file_bytes))
+        image.verify() 
+
+        file.file.seek(0)
+
+    except Exception:
+        raise HTTPException(
+            status_code=400,
+            detail="Uploaded file is not a valid image"
+        )
+    
+async def store_file(file : UploadFile):
+
+    extension = file.filename.split(".")[-1]
+    unique_name = uuid.uuid4() + extension
+
+    file_path  = os.path.join(UPLOAD_DESTINATION , unique_name)
+
+    with open(file_path, "wb") as out_file:
+        content = await file.read()
+        out_file.write(content)
+
+    return f"/uploads/{unique_name}"
+

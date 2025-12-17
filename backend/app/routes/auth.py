@@ -3,6 +3,7 @@ from app.schemas.user import UserCreate , UserLogin , UserResponse, TokenRespons
 from app.database import get_db , Session
 from app.models.user import User
 from app.services.auth import hash_password , verify_password , generate_token
+from app.services.storage import validate_image
 router = APIRouter()
 
 @router.post("/signup" , response_model= TokenResponse)
@@ -11,7 +12,7 @@ def signup(user : UserCreate , db : Session =  Depends(get_db)):
        raise HTTPException(status_code=400,detail="Email Already Exists")
    
    hashed_password = hash_password(user.password)
-   token = generate_token(user.email)
+
 
    db_user = User(
        email = user.email,
@@ -21,6 +22,8 @@ def signup(user : UserCreate , db : Session =  Depends(get_db)):
    db.add(db_user)
    db.commit()
    db.refresh(db_user)
+   token = generate_token(user.email , db_user.id)
+   
    return TokenResponse(
         access_token=token,
         token_type="bearer",
@@ -34,7 +37,7 @@ def login(user: UserLogin , db:Session = Depends(get_db)):
     if not db_user or not verify_password(user.password,db_user.password) :
         raise HTTPException(status_code=401,detail="Invalid Credentials")
 
-    token = generate_token(db_user.email)
+    token = generate_token(db_user.email , db_user.id)
     
     return TokenResponse(
         access_token=token,
@@ -43,6 +46,3 @@ def login(user: UserLogin , db:Session = Depends(get_db)):
     )  
     
        
-        
-    
-    
