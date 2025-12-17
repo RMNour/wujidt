@@ -20,7 +20,21 @@ def signup(user : UserCreate , db : Session =  Depends(get_db)):
         user = UserResponse.model_validate(db_user)
     )
 
-  
+
+@router.post("/login" , response_model= TokenResponse)
+def login(user: UserLogin , db:Session = Depends(get_db)):
+    db_user = db.query(User).filter(User.email==user.email).first()
+    if not db_user or not verify_password(user.password,db_user.password) :
+        raise HTTPException(status_code=401,detail="Invalid Credentials")
+
+    token = create_access_token(db_user.id)
+    
+    return TokenResponse(
+        access_token=token,
+        token_type="bearer",
+        user = UserResponse.model_validate(db_user)
+    )  
+    
        
         
     
