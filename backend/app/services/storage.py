@@ -9,7 +9,10 @@ ALLOWED_CONTENT_TYPE = {
     "image/webp"
 }
 
-UPLOAD_DESTINATION = os.getenv("UPLOAD_DESTINATION")
+UPLOAD_DESTINATION = os.getenv("UPLOAD_DESTINATION","uploads")
+
+os.makedirs(UPLOAD_DESTINATION, exist_ok=True)
+
 def validate_image(file: UploadFile):
     if file.content_type not in ALLOWED_CONTENT_TYPE:
         raise HTTPException (
@@ -32,7 +35,7 @@ def validate_image(file: UploadFile):
 async def store_file(file : UploadFile):
 
     extension = file.filename.split(".")[-1]
-    unique_name = uuid.uuid4() + extension
+    unique_name = f"{uuid.uuid4()}.{extension}"
 
     file_path  = os.path.join(UPLOAD_DESTINATION , unique_name)
 

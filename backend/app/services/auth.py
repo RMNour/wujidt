@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, timezone
 from fastapi import HTTPException , Depends
-from fastapi.security import OAuth2PasswordBearer
+from fastapi.security import HTTPBearer
 from app.database import get_db , Session
 from app.models.user import User
 import bcrypt
@@ -10,7 +10,8 @@ import jwt
 SECRET_KEY = os.getenv("SECRET_KEY", "fallback-key-for-development")
 ALGORITHM = os.getenv("ALGORITHM", "HS256")
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30"))
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/login")
+
+security = HTTPBearer()
 
 
 def hash_password(password: str) -> str:
@@ -61,9 +62,10 @@ def decode_token(token: str):
         )
     
 def get_current_user(
-    token: str = Depends(oauth2_scheme),
+    credentials: str = Depends(security),
     db: Session = Depends(get_db)
 ):
+    token = credentials.credentials
     payload = decode_token(token)
     if not payload:
         raise HTTPException(

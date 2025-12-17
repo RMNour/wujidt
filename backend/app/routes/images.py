@@ -1,13 +1,14 @@
-from fastapi import APIRouter , HTTPException, Depends ,TokenResponse
+from fastapi import APIRouter , HTTPException, Depends , File , UploadFile
 from app.database import get_db , Session
 from app.models.user import User
 from app.models.images import Image
 from app.schemas.image import ImageUploadResponse
+from app.schemas.user import TokenResponse
 from app.services.storage import validate_image , store_file
 from app.services.auth import get_current_user
 router = APIRouter()
 
-@router.post("/upload-image", response_model = TokenResponse)
+@router.post("/upload-image", response_model = ImageUploadResponse)
 async def upload(file: UploadFile = File(...),current_user: User = Depends(get_current_user),db: Session = Depends(get_db)):
     validate_image(file)
 
