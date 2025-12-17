@@ -2,7 +2,7 @@ from fastapi import APIRouter , HTTPException, Depends
 from app.schemas.user import UserCreate , UserLogin , UserResponse, TokenResponse
 from app.database import get_db , Session
 from app.models.user import User
-
+from app.services.auth import hash_password , verify_password , generate_token
 router = APIRouter()
 
 @router.post("/signup" , response_model= TokenResponse)
@@ -10,12 +10,19 @@ def signup(user : UserCreate , db : Session =  Depends(get_db)):
    if db.query(User).filter(User.email==user.email).first():
        raise HTTPException(status_code=400,detail="Email Already Exists")
    
-   db_user = User(**user.dict())
+   hashed_password = hash_password(user.password)
+   token = generate_token(user.email)
+
+   db_user = User(
+       email = user.email,
+       password = hashed_password,
+       user_name = user.user_name)
+   
    db.add(db_user)
    db.commit()
    db.refresh(db_user)
    return TokenResponse(
-        access_token="placeholder_token_12345",
+        access_token=token,
         token_type="bearer",
         user = UserResponse.model_validate(db_user)
     )
@@ -27,7 +34,7 @@ def login(user: UserLogin , db:Session = Depends(get_db)):
     if not db_user or not verify_password(user.password,db_user.password) :
         raise HTTPException(status_code=401,detail="Invalid Credentials")
 
-    token = create_access_token(db_user.id)
+    token = generate_token(db_user.email)
     
     return TokenResponse(
         access_token=token,
