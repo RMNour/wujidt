@@ -51,3 +51,12 @@ async def store_file(file : UploadFile):
 
     return f"/uploads/{unique_name}"
 
+
+def delete_file(url : str):
+    try:
+        file_name = url.split("/")[-1]
+        file_path = os.path.join(UPLOAD_DIR,file_name)
+        if os.path.exists(file_path):
+            os.remove(file_path)
+    except Exception as e :
+        print(f"Error deleting file: {e}")
