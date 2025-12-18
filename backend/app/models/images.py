@@ -15,4 +15,5 @@ class Image(Base):
     
     #realtionships
     user = relationship("User",back_populates="images")
+    job = relationship("Job",back_populates="image")
     # objects = relationship("DetectedObject",back_populates="image")

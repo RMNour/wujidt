@@ -5,6 +5,7 @@ from datetime import datetime
 class ImageUploadResponse(BaseModel):
     id:int
     image_id:int
+    job_id:int
     file_name:str
     message:str
 

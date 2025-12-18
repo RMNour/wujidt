@@ -2,6 +2,8 @@ from fastapi import APIRouter , HTTPException, Depends , File , UploadFile
 from app.database import get_db , Session
 from app.models.user import User
 from app.models.images import Image
+from app.models.job import Job
+from app.enum import JobStatus
 from app.schemas.image import ImageUploadResponse , ImageListResponse , ImageResponse
 from app.schemas.user import TokenResponse
 from app.services.storage import validate_image , store_file , delete_file
@@ -25,9 +27,19 @@ async def upload(file: UploadFile = File(...),current_user: User = Depends(get_c
     db.add(image_db)
     db.commit()
     db.refresh(image_db)
+    
+    job = Job(
+        image_id = image_db.id,
+        status = JobStatus.QUEUED
+    )
 
+    db.add(job)
+    db.commit()
+    db.refresh(job)
+    
     return ImageUploadResponse(
         id = current_user.id,
+        job_id=job.id,
         image_id = image_db.id,
         file_name = original_url,
         message = "Image uploaded successfully"

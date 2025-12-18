@@ -1,5 +1,5 @@
 from fastapi import FastAPI 
-from app.routes import auth , images
+from app.routes import auth , images , jobs
 from app.database import Base,engine
 
 
@@ -12,3 +12,4 @@ def root():
 
 app.include_router(auth.router,prefix="/auth",tags=["Auth"])
 app.include_router(images.router,prefix="/images",tags=["Images"])
+app.include_router(jobs.router,prefix="/jobs",tags=["Jobs"])
