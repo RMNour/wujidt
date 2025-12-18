@@ -1,5 +1,6 @@
 from fastapi import HTTPException, UploadFile
 from PIL import Image
+from dotenv import load_dotenv
 import io
 import uuid
 import os
@@ -9,9 +10,14 @@ ALLOWED_CONTENT_TYPE = {
     "image/webp"
 }
 
-UPLOAD_DESTINATION = os.getenv("UPLOAD_DESTINATION","uploads")
 
-os.makedirs(UPLOAD_DESTINATION, exist_ok=True)
+load_dotenv()
+
+# Get absolute path to uploads folder
+UPLOAD_DIR = os.path.abspath(os.getenv("UPLOAD_DESTINATION", "./uploads"))
+
+# Create folder if it doesn't exist
+os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 def validate_image(file: UploadFile):
     if file.content_type not in ALLOWED_CONTENT_TYPE:
@@ -37,7 +43,7 @@ async def store_file(file : UploadFile):
     extension = file.filename.split(".")[-1]
     unique_name = f"{uuid.uuid4()}.{extension}"
 
-    file_path  = os.path.join(UPLOAD_DESTINATION , unique_name)
+    file_path  = os.path.join(UPLOAD_DIR , unique_name)
 
     with open(file_path, "wb") as out_file:
         content = await file.read()

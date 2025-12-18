@@ -6,7 +6,7 @@ from app.schemas.image import ImageUploadResponse , ImageListResponse , ImageRes
 from app.schemas.user import TokenResponse
 from app.services.storage import validate_image , store_file
 from app.services.auth import get_current_user
-from app.services.storage import UPLOAD_DESTINATION
+from app.services.storage import UPLOAD_DIR
 import os
 router = APIRouter()
 
@@ -62,7 +62,7 @@ def delete_image(image_id:int,current_user:User = Depends(get_current_user),db:S
         raise HTTPException(status_code=404,detail="Image not found")
     try:
         file_name = image.original_url.split("/")[-1]
-        file_path = os.join(UPLOAD_DESTINATION,file_name)
+        file_path = os.path.join(UPLOAD_DIR,file_name)
         if os.path.exists(file_path):
             os.remove(file_path)
     except Exception as e :
