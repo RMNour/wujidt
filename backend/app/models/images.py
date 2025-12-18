@@ -5,7 +5,7 @@ from app.database import Base
 
 class Image(Base):
     __tablename__ = "images"
-    image_id = Column(Integer,primary_key=True,index=True)
+    id = Column(Integer,primary_key=True,index=True)
     user_id = Column(Integer,ForeignKey("users.id"),nullable=False)
     original_url= Column(String,nullable=False)
     annotated_url = Column(String)
