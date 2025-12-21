@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+pydantic[email]
+bcrypt
+PyJWT
+python-dotenv
+pillow
+python-multipart
