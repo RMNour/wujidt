@@ -1,0 +1,26 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15
+    container_name: segmentation_db
+    environment:
+      POSTGRES_USER : myapp
+      POSTGRES_PASSWORD : myapp123
+      POSTGRES_DB : segmentation_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/postgres_data
+
+  redis:
+    image: redis:7
+    container_name: segmentation_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+volumes:
+  postgres_data:
+  redis_data:

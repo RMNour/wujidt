@@ -7,3 +7,4 @@ PyJWT
 python-dotenv
 pillow
 python-multipart
+psycopg2-binary

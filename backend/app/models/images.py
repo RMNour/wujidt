@@ -15,5 +15,5 @@ class Image(Base):
     
     #realtionships
     user = relationship("User",back_populates="images")
-    job = relationship("Job",back_populates="image")
+    job = relationship("Job",back_populates="image" , cascade="all, delete-orphan")
     # objects = relationship("DetectedObject",back_populates="image")
