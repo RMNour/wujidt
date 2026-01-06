@@ -8,3 +8,5 @@ python-dotenv
 pillow
 python-multipart
 psycopg2-binary
+celery
+redis

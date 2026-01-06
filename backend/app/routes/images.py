@@ -10,6 +10,7 @@ from app.services.storage import validate_image , store_file , delete_file
 from app.services.auth import get_current_user
 from app.services.storage import UPLOAD_DIR
 import os
+from app.tasks import process_image_task
 router = APIRouter()
 
 @router.post("/upload-image", response_model = ImageUploadResponse)
@@ -36,6 +37,9 @@ async def upload(file: UploadFile = File(...),current_user: User = Depends(get_c
     db.add(job)
     db.commit()
     db.refresh(job)
+    
+    
+    process_image_task.delay(job.id)
     
     return ImageUploadResponse(
         id = current_user.id,
