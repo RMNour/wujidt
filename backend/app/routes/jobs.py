@@ -5,6 +5,8 @@ from app.models.user import User
 from app.schemas.job import JobResponse
 from app.services.auth import get_current_user
 import os
+from app.services.processing import ImageProcessor
+
 router = APIRouter()
 
 
@@ -20,7 +22,17 @@ def get_job_status(job_id:int,db:Session=Depends(get_db)):
     return job
 
 
-
+@router.get("/{job_id}/progress")
+def get_job_progress(job_id: int):
+    progress = ImageProcessor.get_progress(job_id)
+    
+    if not progress:
+        return {
+            "status": "NOT_FOUND",
+            "message": "No progress data. Job may not have started yet."
+        }
+    
+    return progress
         
         
     

@@ -1,40 +1,26 @@
-# Virtual Environment
 sam_env/
 .venv/
 venv/
 env/
 
-# Python cache
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
 .Python
 
-# VS Code (اشطب السطر ده أو علّق عليه)
-# .vs/
-# .vscode/
+.vs/
+.vscode/
 
-# Models (كبيرة جداً)
 models/*.pth
 models/*.pt
 *.pth
 *.pt
 yolov8x.pt
 
-# Outputs - Don't ignore the folder itself
-# outputs/
-# Keep outputs folder structure but ignore large files
-outputs/**/*.png
-outputs/**/*.jpg
-outputs/**/*.json
+
 !outputs/.gitkeep
 
-# Inputs
-inputs/*.jpg
-inputs/*.jpeg
-inputs/*.png
-inputs/*.bmp
 
 # IDE
 .idea/
@@ -55,3 +41,7 @@ logs/
 temp/
 
 .env
+
+*.png
+*.jpg
+*.json

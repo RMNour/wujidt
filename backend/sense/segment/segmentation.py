@@ -83,10 +83,10 @@ class ObjectSegmenter:
             traceback.print_exc()
             raise
     
-    def process_image(self, image_path: str, output_dir: str, verbose: bool = True):
-        """Process single image and save all outputs"""
+    def process_image(self, image_path: str, output_dir: str, verbose: bool = True, 
+                  on_progress: callable = None):
+   
         try:
-            # Load image
             image = load_image(image_path)
             img_name = os.path.basename(image_path)
             base_name = os.path.splitext(img_name)[0]
@@ -94,17 +94,15 @@ class ObjectSegmenter:
             if verbose:
                 print(f"Processing: {img_name}")
             
-            # Create directories
             image_output_dir = create_output_directories_for_image(output_dir, img_name)
             
-            # Segment
             try:
                 result = self.segment_image(image, verbose=verbose)
             except Exception as e:
                 print(f"   Error during segmentation: {e}")
                 import traceback
                 traceback.print_exc()
-                return 0
+                return {"num_objects": 0, "objects": [], "output_dir": image_output_dir}
             
             masks = result['masks']
             labels = result['labels']
@@ -114,18 +112,16 @@ class ObjectSegmenter:
             if num_objects == 0:
                 if verbose:
                     print(f"  No objects detected\n")
-                return 0
+                return {"num_objects": 0, "objects": [], "output_dir": image_output_dir}
             
             if verbose:
                 print(f"  Processing {num_objects} objects...")
             
-            # Generate colors
             colors = get_distinct_colors(num_objects)
             
-            # Save visualization
-
             try:
                 from .utils import create_outlined_objects_image
+                os.makedirs(f"{image_output_dir}/visualizations", exist_ok=True)
                 outlined_path = f"{image_output_dir}/visualizations/{base_name}_outlined.png"
                 create_outlined_objects_image(image, masks, labels, colors, outlined_path, thickness=4)
                 if verbose:
@@ -133,48 +129,68 @@ class ObjectSegmenter:
             except Exception as e:
                 print(f"   Warning: Could not create visualization: {e}")
 
-
-            # Save individual and combined outlines
             try:
                 from .utils import create_individual_outlines, create_combined_outlines
-                # Create individual outlines
-                create_individual_outlines(image, masks, colors, image_output_dir,base_name, thickness=3)
-                # Create combined outline
-                create_combined_outlines(image, masks, colors, image_output_dir,base_name, thickness=3)
+                create_individual_outlines(image, masks, colors, image_output_dir, base_name, thickness=3)
+                create_combined_outlines(image, masks, colors, image_output_dir, base_name, thickness=3)
                 if verbose:
                     print(f"   Individual and combined outlines saved")
             except Exception as e:
                 print(f"   Warning: Could not create outlines: {e}")
             
-            # Save objects and masks
             if verbose:
                 print(f"  Extracting objects:")
-
+            
+            objects_data = []
+            
             for obj_idx, (mask, label, score) in enumerate(zip(masks, labels, scores), 1):
-                # Save binary mask
+                y_indices, x_indices = np.where(mask)
+                if len(y_indices) == 0:
+                    continue
+                
+                x_min, x_max = int(x_indices.min()), int(x_indices.max())
+                y_min, y_max = int(y_indices.min()), int(y_indices.max())
+                area = int(np.sum(mask))
+                
                 mask_path = f"{image_output_dir}/masks/{base_name}_mask_{obj_idx:03d}_{label}.png"
                 save_mask(mask, mask_path)
 
-                # Extract object with transparent background
                 rgba_object, bbox = extract_object_with_mask(image, mask, padding=15)
+                obj_path = None
                 if rgba_object is not None:
                     obj_path = f"{image_output_dir}/objects/{base_name}_obj{obj_idx:03d}_{label}_conf{score:.2f}.png"
                     Image.fromarray(rgba_object, 'RGBA').save(obj_path)
-
-                    if verbose and obj_idx <= 5:
-                        area = np.sum(mask)
-                        print(f"     [{obj_idx}/{num_objects}] {label} (area: {area}px)")
+                
+                h, w = image.shape[:2]
+                obj_data = {
+                    "id": obj_idx,
+                    "class": label,
+                    "confidence": float(score),
+                    "bbox": {
+                        "x": x_min,
+                        "y": y_min,
+                        "width": x_max - x_min,
+                        "height": y_max - y_min
+                    },
+                    "area_pixels": area,
+                    "area_percentage": round((area / (w * h)) * 100, 2),
+                    "mask_path": mask_path,
+                    "object_path": obj_path
+                }
+                objects_data.append(obj_data)
+                
+                if on_progress:
+                    on_progress(obj_idx, num_objects, label)
+                
+                if verbose and obj_idx <= 5:
+                    print(f"     [{obj_idx}/{num_objects}] {label} (area: {area}px)")
 
             if verbose and num_objects > 5:
                 print(f"    ... and {num_objects - 5} more objects")
 
-            
-
-            # Save JSON
             try:
                 json_path = f"{image_output_dir}/segmentation_data.json"
                 create_segmentation_json(img_name, image.shape, masks, labels, scores, json_path)
-                
                 if verbose:
                     print(f"   JSON saved: {json_path}")
             except Exception as e:
@@ -185,13 +201,17 @@ class ObjectSegmenter:
             if verbose:
                 print(f"   All outputs in: {image_output_dir}/\n")
             
-            return num_objects
+            return {
+                "num_objects": num_objects,
+                "objects": objects_data,
+                "output_dir": image_output_dir
+            }
         
         except Exception as e:
             print(f"   Fatal error processing image: {e}")
             import traceback
             traceback.print_exc()
-            return 0
+            return {"num_objects": 0, "objects": [], "output_dir": output_dir}
     
     def process_batch(self, input_dir: str, output_dir: str, skip_processed: bool = True, verbose: bool = True):
         """Process multiple images with skip logic"""

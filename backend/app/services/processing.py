@@ -1,0 +1,109 @@
+# app/services/processing.py
+import os
+import redis
+from sqlalchemy.orm import Session
+from app.models.job import Job
+from app.models.detected_objects import DetectedObject
+from app.enum import JobStatus
+
+# Redis connection
+redis_client = redis.Redis(host='localhost', port=6379, db=0, decode_responses=True)
+
+
+class ImageProcessor:
+    """Handles image processing with real-time Redis updates"""
+    
+    def __init__(self, segmenter, db: Session, job: Job, image_path: str, output_dir: str):
+        self.segmenter = segmenter
+        self.db = db
+        self.job = job
+        self.image_path = image_path
+        self.output_dir = output_dir
+        self.redis_key = f"job:{job.id}"
+    
+    def update_progress_redis(self, current: int, total: int, label: str):
+        redis_client.hset(self.redis_key, mapping={
+            "status": "PROCESSING",
+            "current": current,
+            "total": total,
+            "current_label": label
+        })
+        redis_client.expire(self.redis_key, 3600)
+        print(f"    [{current}/{total}] Processing {label}...")
+    
+    def save_detected_object(self, obj_data: dict) -> DetectedObject:
+        detected_obj = DetectedObject(
+            image_id=self.job.image_id,
+            object_label=obj_data["class"],
+            confidence_score=obj_data["confidence"],
+            bounding_box=obj_data["bbox"],
+            segmented_image_url=obj_data.get("object_path"),
+            object_category=obj_data["class"],
+            object_metadata={
+                "area_pixels": obj_data["area_pixels"],
+                "area_percentage": obj_data["area_percentage"],
+                "mask_path": obj_data.get("mask_path")
+            }
+        )
+        self.db.add(detected_obj)
+        return detected_obj
+    
+    def process(self) -> dict:
+        os.makedirs(self.output_dir, exist_ok=True)
+        
+        redis_client.hset(self.redis_key, mapping={
+            "status": "PROCESSING",
+            "current": 0,
+            "total": 0,
+            "current_label": "Starting..."
+        })
+        redis_client.expire(self.redis_key, 3600)
+        
+        self.job.status = JobStatus.PROCESSING
+        self.db.commit()
+        
+        result = self.segmenter.process_image(
+            image_path=self.image_path,
+            output_dir=self.output_dir,
+            on_progress=self.update_progress_redis
+        )
+        
+        objects = result.get("objects", [])
+        for obj_data in objects:
+            self.save_detected_object(obj_data)
+        
+        self.db.commit()
+        print(f"    Saved {len(objects)} objects to database")
+        
+        redis_client.hset(self.redis_key, mapping={
+            "status": "COMPLETED",
+            "current": result["num_objects"],
+            "total": result["num_objects"],
+            "current_label": "Done"
+        })
+        
+        return {
+            "num_objects": result["num_objects"],
+            "output_dir": result["output_dir"],
+            "objects": objects
+        }
+    
+    @staticmethod
+    def get_progress(job_id: int) -> dict:
+        key = f"job:{job_id}"
+        data = redis_client.hgetall(key)
+        
+        if not data:
+            return None
+        
+        return {
+            "status": data.get("status", "UNKNOWN"),
+            "current": int(data.get("current", 0)),
+            "total": int(data.get("total", 0)),
+            "current_label": data.get("current_label", "")
+        }
+    
+    @staticmethod
+    def cleanup_progress(job_id: int):
+        key = f"job:{job_id}"
+        redis_client.delete(key)
