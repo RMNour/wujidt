@@ -76,6 +76,8 @@ def process_image_task(self,job_id: int):
             job.error_msg = str(e)
             job.completed_at = datetime.utcnow()
             db.commit()
+            
+        ImageProcessor.cleanup_progress(job_id)
         
         return {"error": str(e)}
     

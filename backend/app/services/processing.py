@@ -81,8 +81,12 @@ class ImageProcessor:
         
         for idx, obj_data in enumerate(objects, start=1):
             label = obj_data["class"]
-            gemini_result = analyze_object_image(obj_data.get("object_path"))
-            obj_data["gemini"] = gemini_result
+            try:
+                gemini_result = analyze_object_image(obj_data.get("object_path"))
+                obj_data["gemini"] = gemini_result
+            except Exception as e:
+                print(f"    Gemini error for {label}: {e}")
+                obj_data["gemini"] = {"error": str(e)}
             print(obj_data["gemini"])
             self.save_detected_object(obj_data)
             
