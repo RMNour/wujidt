@@ -1,7 +1,7 @@
 from fastapi import FastAPI 
 from app.routes import auth , images , jobs
 from app.database import Base,engine
-
+from fastapi.staticfiles import StaticFiles
 
 Base.metadata.create_all(bind=engine)
 app = FastAPI()
@@ -9,6 +9,9 @@ app = FastAPI()
 @app.get("/")
 def root():
     return {"message" : "hello"}
+
+app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
+app.mount("/outputs", StaticFiles(directory="outputs"), name="outputs")
 
 app.include_router(auth.router,prefix="/auth",tags=["Auth"])
 app.include_router(images.router,prefix="/images",tags=["Images"])
