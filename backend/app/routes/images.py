@@ -9,6 +9,8 @@ from app.schemas.user import TokenResponse
 from app.services.storage import validate_image , store_file , delete_file
 from app.services.auth import get_current_user
 from app.services.storage import UPLOAD_DIR
+from app.models.detected_objects import DetectedObject
+from app.schemas.detected_objects import DetectedObjectsListResponse
 import os
 from app.tasks import process_image_task
 router = APIRouter()
@@ -81,6 +83,32 @@ def delete_image(image_id:int,current_user:User = Depends(get_current_user),db:S
     db.delete(image)
     db.commit()
     return {"Image Deleted Successfully"}
+
+
+
+@router.get("/{image_id}/objects", response_model=DetectedObjectsListResponse)
+def get_image_objects(
+    image_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    image = db.query(Image).filter(
+        Image.id == image_id,
+        Image.user_id == current_user.id
+    ).first()
+    
+    if not image:
+        raise HTTPException(status_code=404, detail="Image not found")
+    
+    objects = db.query(DetectedObject).filter(
+        DetectedObject.image_id == image_id
+    ).all()
+    
+    return DetectedObjectsListResponse(
+        image_id=image_id,
+        objects=objects,
+        total=len(objects)
+    )
 
 
         
