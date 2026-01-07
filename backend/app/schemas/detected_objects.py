@@ -23,7 +23,8 @@ class DetectedObjectResponse(BaseModel):
     object_label: str
     detection_timestamp: datetime
     object_metadata: Optional[Dict]
-
+    class Config:
+        from_attributes = True
 
 class DetectedObjectsListResponse(BaseModel):
     image_id: int
