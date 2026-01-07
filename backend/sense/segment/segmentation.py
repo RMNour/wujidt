@@ -83,8 +83,7 @@ class ObjectSegmenter:
             traceback.print_exc()
             raise
     
-    def process_image(self, image_path: str, output_dir: str, verbose: bool = True, 
-                  on_progress: callable = None):
+    def process_image(self, image_path: str, output_dir: str, verbose: bool = True):
    
         try:
             image = load_image(image_path)
@@ -178,9 +177,6 @@ class ObjectSegmenter:
                     "object_path": obj_path
                 }
                 objects_data.append(obj_data)
-                
-                if on_progress:
-                    on_progress(obj_idx, num_objects, label)
                 
                 if verbose and obj_idx <= 5:
                     print(f"     [{obj_idx}/{num_objects}] {label} (area: {area}px)")

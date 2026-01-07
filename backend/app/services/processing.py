@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.models.job import Job
 from app.models.detected_objects import DetectedObject
 from app.enum import JobStatus
+from sense.search.search_by_gemini import analyze_object_image
 
 # Redis connection
 redis_client = redis.Redis(host='localhost', port=6379, db=0, decode_responses=True)
@@ -42,7 +43,8 @@ class ImageProcessor:
             object_metadata={
                 "area_pixels": obj_data["area_pixels"],
                 "area_percentage": obj_data["area_percentage"],
-                "mask_path": obj_data.get("mask_path")
+                "mask_path": obj_data.get("mask_path"),
+                "gemini": obj_data.get("gemini")
             }
         )
         self.db.add(detected_obj)
@@ -65,14 +67,33 @@ class ImageProcessor:
         result = self.segmenter.process_image(
             image_path=self.image_path,
             output_dir=self.output_dir,
-            on_progress=self.update_progress_redis
         )
         
         objects = result.get("objects", [])
-        for obj_data in objects:
-            self.save_detected_object(obj_data)
+        total = len(objects)
         
+        redis_client.hset(self.redis_key, mapping={
+            "status": "PROCESSING",
+            "current": 0,
+            "total": total,
+            "current_label": "Running Gemini..."
+        })
+        
+        for idx, obj_data in enumerate(objects, start=1):
+            label = obj_data["class"]
+            gemini_result = analyze_object_image(obj_data.get("object_path"))
+            obj_data["gemini"] = gemini_result
+            print(obj_data["gemini"])
+            self.save_detected_object(obj_data)
+            
+            self.update_progress_redis(
+            current=idx,
+            total=total,
+            label=label
+            )
+            
         self.db.commit()
+        
         print(f"    Saved {len(objects)} objects to database")
         
         redis_client.hset(self.redis_key, mapping={

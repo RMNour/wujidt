@@ -10,3 +10,4 @@ python-multipart
 psycopg2-binary
 celery
 redis
+google-generativeai
