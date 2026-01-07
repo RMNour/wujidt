@@ -58,6 +58,7 @@ def process_image_task(self,job_id: int):
         job.processed_count = result["num_objects"]
         job.total_count = result["num_objects"]
         job.completed_at = datetime.utcnow()
+        
         db.commit()
         
         return {

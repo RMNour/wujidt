@@ -1,4 +1,3 @@
-# app/services/processing.py
 import os
 import redis
 from sqlalchemy.orm import Session
@@ -7,6 +6,7 @@ from app.models.detected_objects import DetectedObject
 from app.enum import JobStatus
 from sense.search.search_by_gemini import analyze_object_image
 from dotenv import load_dotenv
+from app.models.images import Image
 
 load_dotenv()
 # Redis connection
@@ -35,18 +35,32 @@ class ImageProcessor:
         redis_client.expire(self.redis_key, 3600)
         print(f"    [{current}/{total}] Processing {label}...")
     
+    def update_annotated_url(self, output_dir: str):    
+        combined_dir = os.path.join(output_dir, "combined_outlines")
+        
+        if os.path.exists(combined_dir):
+            files = os.listdir(combined_dir)
+            if files:
+                combined_file = files[0]
+                annotated_url = os.path.join(combined_dir, combined_file).replace("./", "/")
+                image = self.db.query(Image).filter(Image.id == self.job.image_id).first()
+                if image:
+                    image.annotated_url = annotated_url
+                    self.db.commit()
+                    print(f"    Updated annotated_url: {annotated_url}")
+        
     def save_detected_object(self, obj_data: dict) -> DetectedObject:
         detected_obj = DetectedObject(
             image_id=self.job.image_id,
             object_label=obj_data["class"],
             confidence_score=obj_data["confidence"],
             bounding_box=obj_data["bbox"],
-            segmented_image_url=obj_data.get("object_path"),
+            segmented_image_url=obj_data.get("object_path").replace("./", "/"),
             object_category=obj_data["class"],
             object_metadata={
                 "area_pixels": obj_data["area_pixels"],
                 "area_percentage": obj_data["area_percentage"],
-                "mask_path": obj_data.get("mask_path"),
+                "mask_path": obj_data.get("mask_path").replace("./", "/"),
                 "gemini": obj_data.get("gemini")
             }
         )
@@ -100,8 +114,8 @@ class ImageProcessor:
             )
             
         self.db.commit()
-        
         print(f"    Saved {len(objects)} objects to database")
+        self.update_annotated_url(result["output_dir"])
         
         redis_client.hset(self.redis_key, mapping={
             "status": "COMPLETED",
