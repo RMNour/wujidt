@@ -1,17 +1,16 @@
-version: '3.8'
-
 services:
   postgres:
     image: postgres:15
     container_name: segmentation_db
     environment:
-      POSTGRES_USER : myapp
-      POSTGRES_PASSWORD : myapp123
-      POSTGRES_DB : segmentation_db
+      POSTGRES_USER: ${DB_USER:-myapp}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-myapp123}
+      POSTGRES_DB: ${DB_NAME:-segmentation_db}
     ports:
       - "5432:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/postgres_data
+      - postgres_data:/var/lib/postgresql/data
+    restart: always
 
   redis:
     image: redis:7
@@ -20,6 +19,45 @@ services:
       - "6379:6379"
     volumes:
       - redis_data:/data
+    restart: always
+
+  backend:
+    build: ./backend
+    container_name: segmentation_backend
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://${DB_USER:-myapp}:${DB_PASSWORD:-myapp123}@postgres:5432/${DB_NAME:-segmentation_db}
+      - REDIS_URL=redis://redis:6379
+      - SECRET_KEY=${SECRET_KEY:-your-secret-key}
+    volumes:
+      - ./backend/uploads:/app/uploads
+      - ./backend/outputs:/app/outputs
+    depends_on:
+      - postgres
+      - redis
+    restart: always
+
+  celery:
+    build: ./backend
+    container_name: segmentation_celery
+    command: celery -A app.celery_app worker --loglevel=info --concurrency=1
+    environment:
+      - DATABASE_URL=postgresql://myapp:myapp123@postgres:5432/segmentation_db
+      - REDIS_URL=redis://redis:6379
+    volumes:
+      - ./backend/uploads:/app/uploads
+      - ./backend/outputs:/app/outputs
+      - ./backend/sense:/app/sense
+    depends_on:
+      - postgres
+      - redis
+      - backend
+    restart: always
+    deploy:
+      resources:
+        limits:
+          memory: 8G
 
 volumes:
   postgres_data:

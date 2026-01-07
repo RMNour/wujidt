@@ -6,9 +6,12 @@ from app.models.job import Job
 from app.models.detected_objects import DetectedObject
 from app.enum import JobStatus
 from sense.search.search_by_gemini import analyze_object_image
+from dotenv import load_dotenv
 
+load_dotenv()
 # Redis connection
-redis_client = redis.Redis(host='localhost', port=6379, db=0, decode_responses=True)
+REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379")
+redis_client = redis.from_url(REDIS_URL, decode_responses=True)
 
 
 class ImageProcessor:
