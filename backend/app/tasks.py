@@ -14,7 +14,12 @@ from app.services.processing import ImageProcessor
 
 sam_checkpoint = "sense/models/sam_vit_b_01ec64.pth"
 
-    
+if not os.path.exists(sam_checkpoint):
+    os.makedirs(os.path.dirname(sam_checkpoint), exist_ok=True)
+    url = "https://dl.fbaipublicfiles.com/segment_anything/sam_vit_b_01ec64.pth"
+    print("Downloading SAM checkpoint...")
+    urllib.request.urlretrieve(url, sam_checkpoint)
+    print("Download complete.")    
 
 segmenter = ObjectSegmenter(
     sam_model_path=sam_checkpoint,
