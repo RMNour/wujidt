@@ -25,7 +25,6 @@ async def upload(file: UploadFile = File(...),current_user: User = Depends(get_c
         original_url=original_url,
         annotated_url=None,
         total_cost=None,
-        #image_metadata=extract_image_metadata(file)
     )
     db.add(image_db)
     db.commit()

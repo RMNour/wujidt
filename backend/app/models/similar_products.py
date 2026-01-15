@@ -4,7 +4,7 @@ from sqlalchemy.sql import func
 from app.database import Base
 from app.enum import SourceEnum
 
-class SimilarProduts(Base):
+class SimilarProdcuts(Base):
     __tablename__ = "similar_products"
     product_id = Column(Integer , primary_key = True , index = True)
     object_id = Column(Integer, ForeignKey("detected_object.object_id"))
