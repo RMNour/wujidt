@@ -9,13 +9,14 @@ genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
 MODEL = genai.GenerativeModel("gemini-2.5-flash")
 
 PROMPT = """
-Analyze this image and return only two fields in JSON format:
-{
-  "product_name": "...",
-  "average_price_EGP": "..."
-}
-Do not include explanations, ranges, or extra text.
-Estimate the average market price in Egypt (EGP).
+        Analyze this image and return only two fields in JSON format:
+        {
+        "product_category": "...",
+        "product_name": "...",
+        "average_price_EGP": "..."
+        }
+        Do not include explanations, ranges, or extra text.
+        Estimate the average market price in Egypt (EGP).
 """
 
 def analyze_object_image(image_path: str) -> dict:
