@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:15
+    image: pgvector/pgvector:pg15
     container_name: segmentation_db
     environment:
       POSTGRES_USER: ${DB_USER:-myapp}
@@ -29,7 +29,7 @@ services:
     environment:
       - DATABASE_URL=postgresql://${DB_USER:-myapp}:${DB_PASSWORD:-myapp123}@postgres:5432/${DB_NAME:-segmentation_db}
       - REDIS_URL=redis://redis:6379
-      - SECRET_KEY=${SECRET_KEY:-your-secret-key}
+      - SECRET_KEY=${SECRET_KEY}
     volumes:
       - ./backend/uploads:/app/uploads
       - ./backend/outputs:/app/outputs

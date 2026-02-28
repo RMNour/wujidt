@@ -3,6 +3,7 @@ from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
 from app.database import Base
 from app.enum import JobStatus
+from pgvector.sqlalchemy import Vector
 
 class DetectedObject(Base):
     __tablename__ = "detected_object"
@@ -16,5 +17,5 @@ class DetectedObject(Base):
     object_label = Column(String)
     detection_timestamp = Column(DateTime, server_default=func.now())
     object_metadata = Column(JSON , nullable = True)
-
+    embedding = Column(Vector(512),nullable=True)
     image = relationship("Image", back_populates="objects")

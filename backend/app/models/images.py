@@ -13,7 +13,6 @@ class Image(Base):
     created_at = Column(DateTime, server_default=func.now())
     image_metadata = Column(JSON , nullable = True)
     
-    #realtionships
     user = relationship("User",back_populates="images")
     job = relationship("Job",back_populates="image" , cascade="all, delete-orphan")
     objects = relationship("DetectedObject", back_populates="image", cascade="all, delete-orphan")

@@ -9,13 +9,11 @@ from dotenv import load_dotenv
 from app.models.images import Image
 
 load_dotenv()
-# Redis connection
 REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379")
 redis_client = redis.from_url(REDIS_URL, decode_responses=True)
 
 
 class ImageProcessor:
-    """Handles image processing with real-time Redis updates"""
     
     def __init__(self, segmenter, db: Session, job: Job, image_path: str, output_dir: str):
         self.segmenter = segmenter
@@ -65,6 +63,13 @@ class ImageProcessor:
             }
         )
         self.db.add(detected_obj)
+        self.db.flush() 
+        
+        from app.tasks import generate_object_embedding
+        generate_object_embedding.delay(
+            object_id=detected_obj.object_id,
+            image_path=obj_data.get("object_path")
+        )
         return detected_obj
     
     def process(self) -> dict:

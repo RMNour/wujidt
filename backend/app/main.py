@@ -1,11 +1,15 @@
 from fastapi import FastAPI 
-from app.routes import auth , images , jobs , similar_products
-from app.database import Base,engine
+from app.routes import auth , images , jobs , similar_products , similar_search
+from app.database import Base,engine,init_db
 from fastapi.staticfiles import StaticFiles
 
 Base.metadata.create_all(bind=engine)
 app = FastAPI()
 
+@app.on_event("startup")
+def startup():
+    init_db()
+    
 @app.get("/")
 def root():
     return {"message" : "hello"}
@@ -17,3 +21,4 @@ app.include_router(auth.router,prefix="/auth",tags=["Auth"])
 app.include_router(images.router,prefix="/images",tags=["Images"])
 app.include_router(jobs.router,prefix="/jobs",tags=["Jobs"])
 app.include_router(similar_products.router,prefix="/similar_products",tags=["SimilarProducts"])
+app.include_router(similar_search.router,prefix="/search",tags=["SimilarObjects"])

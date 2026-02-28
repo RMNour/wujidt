@@ -33,3 +33,18 @@ class DetectedObjectsListResponse(BaseModel):
     
     class Config:
         from_attributes = True
+
+class SearchResultItem(BaseModel):
+    object: DetectedObjectResponse
+    similarity: float
+    original_image_url: str
+    user_name: str
+    location_name: Optional[str] = None
+    
+    class Config:
+        from_attributes = True
+
+
+class SearchResponse(BaseModel):
+    results: List[SearchResultItem]
+    total_found: int

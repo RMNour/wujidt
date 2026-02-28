@@ -10,6 +10,7 @@ import urllib.request
 from sense.segment.segmentation import ObjectSegmenter
 from app.models.detected_objects import DetectedObject
 from app.services.processing import ImageProcessor
+from app.services.embedding import get_embedding
 
 
 sam_checkpoint = "sense/models/sam_vit_b_01ec64.pth"
@@ -65,7 +66,7 @@ def process_image_task(self,job_id: int):
         job.completed_at = datetime.utcnow()
         
         db.commit()
-        
+                
         return {
             "job_id": job_id,
             "status": "completed",
@@ -87,5 +88,32 @@ def process_image_task(self,job_id: int):
         
         return {"error": str(e)}
     
+    finally:
+        db.close()
+        
+@celery_app.task(bind=True, max_retries=3)
+def generate_object_embedding(self, object_id: int, image_path: str):
+
+    db = SessionLocal()
+    
+    try:
+        if image_path.startswith("/"):
+            image_path = "." + image_path
+        
+        embedding = get_embedding(image_path)
+        
+        db.query(DetectedObject).filter(
+            DetectedObject.object_id == object_id
+        ).update({"embedding": embedding})
+        
+        db.commit()
+        
+        print(f"Embedding generated for object {object_id}")
+        return {"status": "success", "object_id": object_id}
+        
+    except Exception as e:
+        print(f"Failed to generate embedding for object {object_id}: {e}")
+        raise self.retry(exc=e, countdown=2 ** self.request.retries)
+        
     finally:
         db.close()

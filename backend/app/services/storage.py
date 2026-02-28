@@ -13,10 +13,8 @@ ALLOWED_CONTENT_TYPE = {
 
 load_dotenv()
 
-# Get absolute path to uploads folder
 UPLOAD_DIR = os.path.abspath(os.getenv("UPLOAD_DESTINATION", "./uploads"))
 
-# Create folder if it doesn't exist
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 def validate_image(file: UploadFile):
