@@ -1,6 +1,7 @@
 from celery import Celery
 import os
 from dotenv import load_dotenv
+from celery.signals import worker_ready
 
 load_dotenv()
 
@@ -21,3 +22,10 @@ celery_app.conf.update(
     enable_uts = True,
     result_expires =3600
 )
+
+@worker_ready.connect
+def preload_clip_model(**kwargs):
+    print("Pre-loading CLIP model in Celery worker...")
+    from app.services.embedding import _load_model
+    _load_model()
+    print("CLIP model ready in Celery worker! ✅")

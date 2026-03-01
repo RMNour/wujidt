@@ -2,13 +2,21 @@ from fastapi import FastAPI
 from app.routes import auth , images , jobs , similar_products , similar_search
 from app.database import Base,engine,init_db
 from fastapi.staticfiles import StaticFiles
+from contextlib import asynccontextmanager
 
 Base.metadata.create_all(bind=engine)
-app = FastAPI()
-
-@app.on_event("startup")
-def startup():
+@asynccontextmanager
+async def lifespan(app: FastAPI):
     init_db()
+    
+    print("Pre-loading CLIP model in backend...")
+    from app.services.embedding import _load_model
+    _load_model()
+    print("CLIP model ready in backend! ✅")
+    
+    yield
+    
+app = FastAPI(lifespan=lifespan)
     
 @app.get("/")
 def root():
