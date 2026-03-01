@@ -21,6 +21,16 @@ def enable_pgvector(dbapi_conn, connection_record):
 def init_db():
     Base.metadata.create_all(bind=engine)
     print("Database tables created!")
+    
+    with engine.connect() as conn:
+        conn.execute(text("""
+            CREATE INDEX IF NOT EXISTS detected_object_embedding_idx
+            ON detected_object
+            USING hnsw (embedding vector_cosine_ops)
+            WITH (m = 16, ef_construction = 64)
+        """))
+        conn.commit()
+        print("HNSW index created!")
 
 
 
