@@ -92,15 +92,28 @@ def process_image_task(self,job_id: int):
         db.close()
         
 @celery_app.task(bind=True, max_retries=3)
-def generate_object_embedding(self, object_id: int, image_path: str):
+def generate_object_embedding(self, object_id: int, image_path: str, bbox: dict = None):
 
     db = SessionLocal()
-    
+
     try:
         if image_path.startswith("/"):
             image_path = "." + image_path
-        
-        embedding = get_embedding(image_path)
+
+        if bbox:
+            # Crop original image using YOLO/SAM bbox — keeps stored embeddings
+            # consistent with search query embeddings (both are bbox crops)
+            from PIL import Image as PILImage
+            import io
+            img = PILImage.open(image_path).convert("RGB")
+            x, y, w, h = int(bbox["x"]), int(bbox["y"]), int(bbox["width"]), int(bbox["height"])
+            crop = img.crop((x, y, x + w, y + h))
+            buf = io.BytesIO()
+            crop.save(buf, format="JPEG")
+            from app.services.embedding import get_embedding_from_bytes
+            embedding = get_embedding_from_bytes(buf.getvalue())
+        else:
+            embedding = get_embedding(image_path)
         
         db.query(DetectedObject).filter(
             DetectedObject.object_id == object_id

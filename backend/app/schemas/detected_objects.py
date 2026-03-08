@@ -48,3 +48,4 @@ class SearchResultItem(BaseModel):
 class SearchResponse(BaseModel):
     results: List[SearchResultItem]
     total_found: int
+    detected_label: Optional[str] = None

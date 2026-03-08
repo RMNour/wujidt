@@ -68,7 +68,8 @@ class ImageProcessor:
         from app.tasks import generate_object_embedding
         generate_object_embedding.delay(
             object_id=detected_obj.object_id,
-            image_path=obj_data.get("object_path")
+            image_path=self.image_path,
+            bbox=obj_data.get("bbox"),
         )
         return detected_obj
     
