@@ -37,11 +37,18 @@ services:
       - postgres
       - redis
     restart: always
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
 
   celery:
     build: ./backend
     container_name: segmentation_celery
-    command: celery -A app.celery_app worker --loglevel=info --concurrency=1
+    command: celery -A app.celery_app worker --loglevel=info --concurrency=1 --pool=solo
     environment:
       - DATABASE_URL=postgresql://myapp:myapp123@postgres:5432/segmentation_db
       - REDIS_URL=redis://redis:6379
@@ -58,6 +65,11 @@ services:
       resources:
         limits:
           memory: 8G
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
 
 volumes:
   postgres_data:
