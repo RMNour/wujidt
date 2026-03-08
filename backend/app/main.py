@@ -1,5 +1,5 @@
 from fastapi import FastAPI 
-from app.routes import auth , images , jobs , similar_products , similar_search
+from app.routes import auth , images , jobs , similar_products , similar_search ,share
 from app.database import Base,engine,init_db
 from fastapi.staticfiles import StaticFiles
 from contextlib import asynccontextmanager
@@ -30,3 +30,4 @@ app.include_router(images.router,prefix="/images",tags=["Images"])
 app.include_router(jobs.router,prefix="/jobs",tags=["Jobs"])
 app.include_router(similar_products.router,prefix="/similar_products",tags=["SimilarProducts"])
 app.include_router(similar_search.router,prefix="/search",tags=["SimilarObjects"])
+app.include_router(share.router, prefix="/share", tags=["Share"])
