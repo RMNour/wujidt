@@ -37,13 +37,6 @@ services:
       - postgres
       - redis
     restart: always
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: 1
-              capabilities: [gpu]
 
   celery:
     build: ./backend
@@ -65,11 +58,6 @@ services:
       resources:
         limits:
           memory: 8G
-        reservations:
-          devices:
-            - driver: nvidia
-              count: 1
-              capabilities: [gpu]
 
 volumes:
   postgres_data:
