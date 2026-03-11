@@ -126,94 +126,7 @@ def extract_object_with_mask(image: np.ndarray, mask: np.ndarray, padding: int =
     
     return rgba, (y_min, y_max, x_min, x_max)
 
-def create_individual_outlines(image: np.ndarray, masks: list, colors: list, 
-                              output_dir: str, base_name: str, thickness: int = 3):
-    """
-    Create individual outline images for each object
-    
-    Args:
-        image: Original RGB image
-        masks: List of binary masks
-        colors: List of RGB colors (0-1 range)
-        output_dir: Base output directory
-        base_name: Base name for files
-        thickness: Outline thickness in pixels
-    """
-    import os
-    
-    # Create individual_outlines directory
-    individual_outlines_dir = os.path.join(output_dir, 'individual_outlines')
-    os.makedirs(individual_outlines_dir, exist_ok=True)
-    
-    # Create individual outline for each object
-    for obj_idx, (mask, color) in enumerate(zip(masks, colors), 1):
-        # Create individual outline image
-        individual_outline = image.copy()
-        
-        # Convert mask to uint8
-        mask_uint8 = (mask * 255).astype(np.uint8)
-        
-        # Find contours
-        contours, _ = cv2.findContours(mask_uint8, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-        
-        # Convert color from 0-1 to 0-255 BGR
-        bgr_color = (int(color[2] * 255), int(color[1] * 255), int(color[0] * 255))
-        
-        # Draw contours (outline)
-        cv2.drawContours(individual_outline, contours, -1, bgr_color, thickness)
-        
-        # Save individual outline image
-        individual_path = os.path.join(individual_outlines_dir, 
-                                      f"{base_name}_object_{obj_idx:03d}.jpg")
-        individual_outline_bgr = cv2.cvtColor(individual_outline, cv2.COLOR_RGB2BGR)
-        cv2.imwrite(individual_path, individual_outline_bgr)
-    
-    return individual_outlines_dir
 
-def create_combined_outlines(image: np.ndarray, masks: list, colors: list, 
-                            output_dir: str, base_name: str, thickness: int = 3):
-    """
-    Create combined outline image showing all objects
-    
-    Args:
-        image: Original RGB image
-        masks: List of binary masks
-        colors: List of RGB colors (0-1 range)
-        output_dir: Base output directory
-        base_name: Base name for files
-        thickness: Outline thickness in pixels
-        
-    Returns:
-        Path to saved combined outline image
-    """
-    import os
-    
-    # Create combined_outlines directory
-    combined_outlines_dir = os.path.join(output_dir, 'combined_outlines')
-    os.makedirs(combined_outlines_dir, exist_ok=True)
-    
-    # Create combined outline image
-    combined_outline = image.copy()
-    
-    for mask, color in zip(masks, colors):
-        # Convert mask to uint8
-        mask_uint8 = (mask * 255).astype(np.uint8)
-        
-        # Find contours
-        contours, _ = cv2.findContours(mask_uint8, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-        
-        # Convert color from 0-1 to 0-255 BGR
-        bgr_color = (int(color[2] * 255), int(color[1] * 255), int(color[0] * 255))
-        
-        # Draw contours (outline)
-        cv2.drawContours(combined_outline, contours, -1, bgr_color, thickness)
-    
-    # Save combined outline image
-    combined_path = os.path.join(combined_outlines_dir, f"{base_name}_all_outlines.jpg")
-    combined_outline_bgr = cv2.cvtColor(combined_outline, cv2.COLOR_RGB2BGR)
-    cv2.imwrite(combined_path, combined_outline_bgr)
-    
-    return combined_path
 def create_segmentation_json(image_name: str, image_shape: tuple, masks: list, 
                             labels: list, scores: list, output_path: str):
     """
@@ -310,7 +223,7 @@ def create_segmentation_json(image_name: str, image_shape: tuple, masks: list,
         json.dump(output, f, indent=2)
     
     return output_path
-# أضف الدوال دي في نهاية segment/utils.py
+
 
 def get_image_files(input_dir: str):
     """Get list of image files in directory"""
@@ -344,59 +257,140 @@ def get_distinct_colors(n: int):
     
     return colors
 
-def create_outlined_objects_image(image: np.ndarray, masks: list, labels: list, 
-                                  colors: list, output_path: str, thickness: int = 3):
-    """
-    Create image with all objects outlined in different colors
+
+def get_adaptive_params(image: np.ndarray) -> dict:
+   
+    h, w = image.shape[:2]
+    diag = np.sqrt(w**2 + h**2)
+
     
-    Args:
-        image: Original RGB image
-        masks: List of binary masks
-        labels: List of object labels
-        colors: List of RGB colors (0-1 range)
-        output_path: Where to save
-        thickness: Outline thickness in pixels
-    """
+    thickness = max(2, round(diag * 0.0035))
+
+    
+    min_dim = min(w, h)
+    k = max(5, round(min_dim * 0.01))
+    kernel_size = k if k % 2 == 1 else k + 1
+
+    return {"thickness": thickness, "kernel_size": kernel_size}
+
+
+
+def mask_to_smooth_contours(mask: np.ndarray, kernel_size: int) -> list:
+    
+    # uint8 mask
+    m = (mask.astype(np.uint8)) * 255
+
+    # ── Step 1: Morphological smoothing ──────────────────
+    k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (kernel_size, kernel_size))
+    m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, k, iterations=2)
+    m = cv2.morphologyEx(m, cv2.MORPH_OPEN,  k, iterations=1)
+
+    # ── Step 2: Gaussian blur → re-threshold ─────────────
+    blur_k = kernel_size + (0 if kernel_size % 2 == 1 else 1)
+    m = cv2.GaussianBlur(m, (blur_k, blur_k), blur_k / 3.0)
+    _, m = cv2.threshold(m, 127, 255, cv2.THRESH_BINARY)
+
+    # ── Step 3: Find contours 
+    contours, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+
+    # ── Step 4: B-spline 
+    smooth = []
+    for c in contours:
+        c = c.reshape(-1, 2)
+        if len(c) < 6:
+            smooth.append(c.reshape(-1, 1, 2).astype(np.int32))
+            continue
+
+        
+        step = max(1, len(c) // 300)
+        pts = c[::step]
+
+       
+        pts = np.vstack([pts, pts[:5]])
+
+        try:
+            from scipy.interpolate import splprep, splev
+            x, y = pts[:, 0].astype(float), pts[:, 1].astype(float)
+            tck, u = splprep([x, y], s=len(pts) * 2.5, per=True, k=3)
+            u_new = np.linspace(0, 1, max(200, len(c)))
+            xi, yi = splev(u_new, tck)
+            spline_pts = np.stack([xi, yi], axis=1).astype(np.int32)
+            smooth.append(spline_pts.reshape(-1, 1, 2))
+        except Exception:
+            
+            eps = 0.003 * cv2.arcLength(c.reshape(-1, 1, 2).astype(np.int32), True)
+            approx = cv2.approxPolyDP(c.reshape(-1, 1, 2).astype(np.int32), eps, True)
+            smooth.append(approx)
+
+    return smooth
+
+
+def create_individual_outlines(image: np.ndarray, masks: list, colors: list,
+                                output_dir: str, base_name: str, thickness: int = None):
+    individual_outlines_dir = os.path.join(output_dir, 'individual_outlines')
+    os.makedirs(individual_outlines_dir, exist_ok=True)
+
+    p = get_adaptive_params(image)
+    t = thickness if thickness is not None else p["thickness"]
+    k = p["kernel_size"]
+
+    for idx, (mask, color) in enumerate(zip(masks, colors), 1):
+        canvas = image.copy()
+        contours = mask_to_smooth_contours(mask, k)
+        bgr = (int(color[2]*255), int(color[1]*255), int(color[0]*255))
+        cv2.drawContours(canvas, contours, -1, bgr, t, lineType=cv2.LINE_AA)
+
+        path = os.path.join(individual_outlines_dir, f"{base_name}_object_{idx:03d}.jpg")
+        cv2.imwrite(path, cv2.cvtColor(canvas, cv2.COLOR_RGB2BGR))
+
+    return individual_outlines_dir
+
+
+def create_combined_outlines(image: np.ndarray, masks: list, colors: list,
+                              output_dir: str, base_name: str, thickness: int = None):
+    combined_outlines_dir = os.path.join(output_dir, 'combined_outlines')
+    os.makedirs(combined_outlines_dir, exist_ok=True)
+
+    p = get_adaptive_params(image)
+    t = thickness if thickness is not None else p["thickness"]
+    k = p["kernel_size"]
+
+    canvas = image.copy()
+    for mask, color in zip(masks, colors):
+        contours = mask_to_smooth_contours(mask, k)
+        bgr = (int(color[2]*255), int(color[1]*255), int(color[0]*255))
+        cv2.drawContours(canvas, contours, -1, bgr, t, lineType=cv2.LINE_AA)
+
+    path = os.path.join(combined_outlines_dir, f"{base_name}_all_outlines.jpg")
+    cv2.imwrite(path, cv2.cvtColor(canvas, cv2.COLOR_RGB2BGR))
+    return path
+
+
+def create_outlined_objects_image(image: np.ndarray, masks: list, labels: list,
+                                   colors: list, output_path: str, thickness: int = None):
+    p = get_adaptive_params(image)
+    t = thickness if thickness is not None else p["thickness"]
+    k = p["kernel_size"]
+
     result = image.copy()
-    
-    # Draw outline for each object
-    for mask, label, color in zip(masks, labels, colors):
-        # Convert mask to uint8
-        mask_uint8 = (mask * 255).astype(np.uint8)
-        
-        # Find contours
-        contours, _ = cv2.findContours(mask_uint8, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-        
-        # Convert color from 0-1 to 0-255 BGR
-        bgr_color = (int(color[2] * 255), int(color[1] * 255), int(color[0] * 255))
-        
-        # Draw contours (outline)
-        cv2.drawContours(result, contours, -1, bgr_color, thickness)
-    
-    # Add legend showing object counts
-    y_offset = 30
-    font = cv2.FONT_HERSHEY_SIMPLEX
-    
-    # Count objects by class
+    for mask, color in zip(masks, colors):
+        contours = mask_to_smooth_contours(mask, k)
+        bgr = (int(color[2]*255), int(color[1]*255), int(color[0]*255))
+        cv2.drawContours(result, contours, -1, bgr, t, lineType=cv2.LINE_AA)
+
+    # Legend
     unique_labels = {}
     for label in labels:
         unique_labels[label] = unique_labels.get(label, 0) + 1
-    
-    # Draw legend background
-    legend_height = 30 + len(unique_labels) * 25
-    cv2.rectangle(result, (10, 10), (250, legend_height), (255, 255, 255), -1)
-    cv2.rectangle(result, (10, 10), (250, legend_height), (0, 0, 0), 2)
-    
-    # Draw text
-    cv2.putText(result, f"Total: {len(masks)} objects", (20, y_offset),
-               font, 0.6, (0, 0, 0), 2)
-    y_offset += 25
-    
-    for label, count in sorted(unique_labels.items()):
-        cv2.putText(result, f"{label}: {count}", (20, y_offset),
-                   font, 0.5, (0, 0, 0), 1)
-        y_offset += 25
-    
-    # Save
-    result_bgr = cv2.cvtColor(result, cv2.COLOR_RGB2BGR)
-    cv2.imwrite(output_path, result_bgr)
+    y_off = 30
+    font = cv2.FONT_HERSHEY_SIMPLEX
+    lh = 30 + len(unique_labels) * 25
+    cv2.rectangle(result, (10, 10), (250, lh), (255, 255, 255), -1)
+    cv2.rectangle(result, (10, 10), (250, lh), (0, 0, 0), 2)
+    cv2.putText(result, f"Total: {len(masks)} objects", (20, y_off), font, 0.6, (0,0,0), 2)
+    y_off += 25
+    for lb, cnt in sorted(unique_labels.items()):
+        cv2.putText(result, f"{lb}: {cnt}", (20, y_off), font, 0.5, (0,0,0), 1)
+        y_off += 25
+
+    cv2.imwrite(output_path, cv2.cvtColor(result, cv2.COLOR_RGB2BGR))
