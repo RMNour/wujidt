@@ -45,3 +45,6 @@ temp/
 *.png
 *.jpg
 *.json
+
+backend/uploads/
+backend/outputs/
