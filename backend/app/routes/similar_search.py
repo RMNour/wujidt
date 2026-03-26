@@ -2,12 +2,11 @@ from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Query
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.services.embedding import get_embedding_from_bytes
-from app.services.image_search import search_similar_objects
+from app.services.image_search import search_similar_objects, is_valid_search_image
 from app.services.object_detector import detect_objects_in_bytes
 from app.schemas.detected_objects import SearchResponse
 
 router = APIRouter()
-
 
 @router.post("/by-image", response_model=SearchResponse)
 async def search_by_image(
@@ -22,20 +21,34 @@ async def search_by_image(
     
     image_bytes = await file.read()
     
-    # Detect primary object with YOLO: use crop for embedding + label for filtering
+    # Step 1: Quality check
+    is_valid, message = is_valid_search_image(image_bytes)
+    if not is_valid:
+        raise HTTPException(status_code=400, detail=message)
+    
+    # Step 2: YOLO detection
     object_label = None
     embedding_bytes = image_bytes  # Default: use whole image
+    
     if filter_by_label:
         detected_objects = detect_objects_in_bytes(image_bytes)
+        
         if detected_objects:
+            # YOLO found something - use label filter + cropped embedding
             object_label = detected_objects[0]["label"]
             embedding_bytes = detected_objects[0]["cropped_bytes"]
-
+        else:
+            # YOLO missed, but image passed quality check - search without filter
+            # Raise threshold to reduce false positives
+            threshold = max(threshold, 0.7)
+    
+    # Step 3: Generate embedding
     try:
         query_embedding = get_embedding_from_bytes(embedding_bytes)
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Failed to process image: {str(e)}")
-
+    
+    # Step 4: Search
     results = search_similar_objects(
         db=db,
         query_embedding=query_embedding,
@@ -47,5 +60,5 @@ async def search_by_image(
     return SearchResponse(
         results=results,
         total_found=len(results),
-        detected_label=object_label  # Optional: return what was detected
+        detected_label=object_label
     )
