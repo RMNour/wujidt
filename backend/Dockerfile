@@ -15,8 +15,12 @@ RUN pip install --upgrade pip
 
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir --no-deps simple-lama-inpainting
 
 RUN python -c "import open_clip; open_clip.create_model_and_transforms('ViT-B-32', pretrained='openai')"
+RUN python -c "from simple_lama_inpainting import SimpleLama; SimpleLama()"
+
+# Install separately with --no-deps to avoid pillow version conflict
 
 COPY . .
 

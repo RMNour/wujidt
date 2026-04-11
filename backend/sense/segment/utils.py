@@ -66,6 +66,7 @@ def create_output_directories_for_image(output_dir: str, image_name: str):
     dirs = [
         f"{output_dir}/{base_name}/objects",
         f"{output_dir}/{base_name}/masks",
+        f"{output_dir}/{base_name}/background",
         #f"{output_dir}/{base_name}/visualizations",
         #f"{output_dir}/{base_name}/yolo_detections"
     ]
@@ -74,6 +75,155 @@ def create_output_directories_for_image(output_dir: str, image_name: str):
         os.makedirs(dir_path, exist_ok=True)
     
     return f"{output_dir}/{base_name}"
+
+def expand_bbox(bbox, image_shape, expand_ratio=0.25):
+    """
+    Expand bounding box by ratio in all directions, clamped to image boundaries.
+
+    Args:
+        bbox: [x1, y1, x2, y2]
+        image_shape: (height, width, ...)
+        expand_ratio: fractional expansion relative to box size
+
+    Returns:
+        Expanded [x1, y1, x2, y2] as a list of floats
+    """
+    x1, y1, x2, y2 = bbox
+    h, w = image_shape[:2]
+
+    pad_x = (x2 - x1) * expand_ratio
+    pad_y = (y2 - y1) * expand_ratio
+
+    return [
+        max(0, x1 - pad_x),
+        max(0, y1 - pad_y),
+        min(w, x2 + pad_x),
+        min(h, y2 + pad_y),
+    ]
+
+
+def fill_mask_holes_and_inpaint(original_image, mask, dilate_holes=True, inpaint_radius=7):
+    """
+    Fill internal holes in a SAM mask and inpaint the missing regions
+    using surrounding pixel data from the original image.
+
+    Returns:
+        completed_image: RGB array with hole regions inpainted
+        filled_mask: mask with all internal holes filled
+        num_holes: number of separate holes filled
+        total_hole_pixels: total pixels that were inpainted
+    """
+    from scipy import ndimage
+
+    mask_uint8 = mask.astype(np.uint8)
+    filled_mask = ndimage.binary_fill_holes(mask_uint8).astype(np.uint8)
+    hole_mask = (filled_mask - mask_uint8).astype(np.uint8)
+    total_hole_pixels = int(hole_mask.sum())
+
+    if total_hole_pixels == 0:
+        return original_image.copy(), filled_mask, 0, 0
+
+    _, num_holes = ndimage.label(hole_mask)
+
+    if dilate_holes:
+        kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+        inpaint_mask = cv2.dilate(hole_mask, kernel, iterations=1)
+    else:
+        inpaint_mask = hole_mask
+
+    inpaint_mask_255 = (inpaint_mask * 255).astype(np.uint8)
+    bgr_image = cv2.cvtColor(original_image, cv2.COLOR_RGB2BGR)
+    inpainted_bgr = cv2.inpaint(bgr_image, inpaint_mask_255, inpaint_radius, cv2.INPAINT_TELEA)
+    completed_image = cv2.cvtColor(inpainted_bgr, cv2.COLOR_BGR2RGB)
+
+    return completed_image, filled_mask, num_holes, total_hole_pixels
+
+
+def postfill_object_with_overlapping_masks(original_image, target_mask, all_masks, target_idx, inpaint_radius=7):
+    """
+    Fill gaps in target_mask caused by other objects overlapping it.
+
+    For each other object whose mask overlaps with the target object's filled region,
+    treat that overlap as an area to inpaint — because it's where the other object
+    is sitting on top of the target object.
+
+    Args:
+        original_image: RGB numpy array (H, W, 3) — full original image
+        target_mask: binary numpy array (H, W) — SAM mask for the target object (already smoothed)
+        all_masks: list of binary numpy arrays — SAM masks for ALL objects
+        target_idx: int — index of the target object in all_masks
+        inpaint_radius: int — cv2.inpaint radius parameter
+
+    Returns:
+        inpainted_image: RGB numpy array — original image with occluded regions filled
+        completed_mask: binary numpy array — target mask with occluded regions included
+        overlap_pixels: int — total number of pixels that were filled
+        num_overlapping: int — number of other objects that overlapped
+    """
+    from scipy import ndimage
+
+    h, w = target_mask.shape
+    target_uint8 = target_mask.astype(np.uint8)
+
+    # Step 1: Create a "filled" version of the target mask
+    filled_target = ndimage.binary_fill_holes(target_uint8).astype(np.uint8)
+
+    # Step 2: Dilate slightly to define "the space this object occupies"
+    kernel_dilate = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15))
+    expanded_target = cv2.dilate(filled_target, kernel_dilate, iterations=1)
+
+    # Step 3: For each other object, check if it overlaps with the target's region
+    overlap_mask = np.zeros((h, w), dtype=np.uint8)
+    num_overlapping = 0
+
+    for i, other_mask in enumerate(all_masks):
+        if i == target_idx:
+            continue
+
+        other_uint8 = other_mask.astype(np.uint8)
+
+        overlap = cv2.bitwise_and(other_uint8, expanded_target)
+        if overlap.sum() > 0:
+            relevant_overlap = cv2.bitwise_and(other_uint8, filled_target)
+            if relevant_overlap.sum() > 0:
+                overlap_mask = cv2.bitwise_or(overlap_mask, relevant_overlap)
+                num_overlapping += 1
+
+    # Also include internal holes from binary_fill_holes
+    internal_holes = (filled_target - target_uint8).astype(np.uint8)
+    overlap_mask = cv2.bitwise_or(overlap_mask, internal_holes)
+
+    overlap_pixels = int(overlap_mask.sum())
+
+    if overlap_pixels == 0:
+        return original_image.copy(), filled_target, 0, 0
+
+    # Step 4: Dilate overlap mask slightly for clean inpainting edges
+    kernel_small = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+    inpaint_mask = cv2.dilate(overlap_mask, kernel_small, iterations=1)
+
+    # Step 5: Inpaint on the original image
+    inpaint_mask_255 = (inpaint_mask * 255).astype(np.uint8)
+    bgr_image = cv2.cvtColor(original_image, cv2.COLOR_RGB2BGR)
+    inpainted_bgr = cv2.inpaint(bgr_image, inpaint_mask_255, inpaint_radius, cv2.INPAINT_TELEA)
+    inpainted_image = cv2.cvtColor(inpainted_bgr, cv2.COLOR_BGR2RGB)
+
+    # Step 6: Completed mask = original mask + all filled overlap areas
+    completed_mask = cv2.bitwise_or(filled_target, overlap_mask)
+
+    return inpainted_image, completed_mask, overlap_pixels, num_overlapping
+
+
+def smooth_mask_edges(mask, kernel_size=5):
+    """
+    Smooth jagged mask edges with morphological close + open.
+    Does NOT fill internal holes.
+    """
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (kernel_size, kernel_size))
+    smoothed = cv2.morphologyEx(mask.astype(np.uint8), cv2.MORPH_CLOSE, kernel)
+    smoothed = cv2.morphologyEx(smoothed, cv2.MORPH_OPEN, kernel)
+    return smoothed
+
 
 def load_image(image_path: str):
     """Load image in RGB format"""
@@ -127,8 +277,9 @@ def extract_object_with_mask(image: np.ndarray, mask: np.ndarray, padding: int =
     return rgba, (y_min, y_max, x_min, x_max)
 
 
-def create_segmentation_json(image_name: str, image_shape: tuple, masks: list, 
-                            labels: list, scores: list, output_path: str):
+def create_segmentation_json(image_name: str, image_shape: tuple, masks: list,
+                            labels: list, scores: list, output_path: str,
+                            clean_background_path: str = None, layer_orders: list = None):
     """
     Create comprehensive JSON with object details
     
@@ -151,8 +302,12 @@ def create_segmentation_json(image_name: str, image_shape: tuple, masks: list,
             "width": w,
             "height": h
         },
-        "objects": []
     }
+
+    if clean_background_path:
+        output["clean_background_path"] = clean_background_path
+
+    output["objects"] = []
     
     # Process each object
     for obj_id, (mask, label, score) in enumerate(zip(masks, labels, scores), 1):
@@ -203,6 +358,9 @@ def create_segmentation_json(image_name: str, image_shape: tuple, masks: list,
             "area_pixels": area,
             "area_percentage": round((area / (w * h)) * 100, 2)
         }
+
+        if layer_orders and obj_id - 1 < len(layer_orders):
+            obj_data["layer_order"] = layer_orders[obj_id - 1]
         
         output["objects"].append(obj_data)
     

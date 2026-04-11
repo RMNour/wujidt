@@ -20,6 +20,8 @@ pyyaml>=6.0
 # Utilities
 tqdm>=4.65.0
 
+scipy>=1.10.0
+
 # Optional: For better performance
 # albumentations>=1.3.0
 # scikit-image>=0.21.0

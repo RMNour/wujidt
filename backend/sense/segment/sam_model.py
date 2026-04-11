@@ -40,23 +40,29 @@ class SAMModel:
         """Set image for segmentation"""
         self.predictor.set_image(image)
     
-    def predict_from_box(self, box: np.ndarray):
+    def predict_from_box(self, box: np.ndarray, point_coords: np.ndarray = None, point_labels: np.ndarray = None):
         """
-        Generate mask from bounding box
-        
+        Generate mask from bounding box + optional point prompts.
+        Uses multimask_output=True and returns the best mask by IoU score.
+
         Args:
             box: Bounding box [x1, y1, x2, y2]
-            
+            point_coords: Optional point prompts, shape (N, 2)
+            point_labels: Optional point labels, shape (N,) — 1=positive, 0=negative
+
         Returns:
-            Binary mask array
+            (mask, score) — best mask by SAM IoU confidence
         """
         masks, scores, logits = self.predictor.predict(
-            box=box,
-            multimask_output=False  # Single best mask
+            box=np.array(box),
+            point_coords=point_coords,
+            point_labels=point_labels,
+            multimask_output=True
         )
-        
+
         if len(masks) > 0:
-            return masks[0], scores[0]
+            best_idx = np.argmax(scores)
+            return masks[best_idx], float(scores[best_idx])
         return None, 0.0
     
     def predict_from_points(self, points: np.ndarray, labels: np.ndarray):
