@@ -9,6 +9,7 @@ class Image(Base):
     user_id = Column(Integer,ForeignKey("users.id"),nullable=False)
     original_url= Column(String,nullable=False)
     annotated_url = Column(String)
+    background = Column(String, nullable=True)
     total_cost = Column(Numeric(10,2))
     created_at = Column(DateTime, server_default=func.now())
     image_metadata = Column(JSON , nullable = True)

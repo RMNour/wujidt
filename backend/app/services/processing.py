@@ -122,6 +122,14 @@ class ImageProcessor:
         self.db.commit()
         print(f"    Saved {len(objects)} objects to database")
         self.update_annotated_url(result["output_dir"])
+
+        clean_bg = result.get("clean_background_path")
+        if clean_bg:
+            image = self.db.query(Image).filter(Image.id == self.job.image_id).first()
+            if image:
+                image.background = f"/{result['output_dir'].lstrip('./')}/{clean_bg}"
+                self.db.commit()
+                print(f"    Updated background: {image.background}")
         
         redis_client.hset(self.redis_key, mapping={
             "status": "COMPLETED",

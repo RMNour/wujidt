@@ -22,6 +22,7 @@ class ImageResponse(BaseModel):
     user_id:int
     original_url:str
     annotated_url:Optional[str]
+    background:Optional[str]
     total_cost:Optional[float]
     created_at:datetime
     is_public: bool
