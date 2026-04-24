@@ -9,14 +9,22 @@ genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
 MODEL = genai.GenerativeModel("gemini-2.5-flash")
 
 PROMPT = """
-        Analyze this image and return only two fields in JSON format:
-        {
-        "product_category": "...",
-        "product_name": "...",
-        "average_price_EGP": "..."
-        }
-        Do not include explanations, ranges, or extra text.
-        Estimate the average market price in Egypt (EGP).
+    Analyze the main objects in this image. 
+    Return ONLY a JSON list of objects. Each object must have these exact keys:
+    "category": (e.g., 'chair', 'table', 'lamp'),
+    "name": (a specific descriptive name in English),
+    "price": (a single integer representing the average market price in Egypt in EGP).
+
+    Rules:
+    - NO currency symbols (EGP/LE).
+    - NO price ranges (e.g., 500-700), return one estimated average number.
+    - Output MUST be valid JSON and nothing else.
+
+    Example Format:
+    [
+    {"category": "chair", "name": "Modern Wooden Chair", "price": 1200},
+    {"category": "lamp", "name": "Desk LED Lamp", "price": 450}
+    ]
 """
 
 def analyze_object_image(image_path: str) -> dict:
