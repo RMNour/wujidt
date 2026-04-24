@@ -39,25 +39,6 @@ class ImageListResponse(BaseModel):
     images : List[ImageResponse]
     total:int
 
-# 3. Response for public feed — includes user info and object count
-# Richer than ImageResponse because strangers need context
-class PublicImageResponse(BaseModel):
-    id: int
-    user_id: int
-    user_name: str        # joined from User table
-    original_url: str
-    annotated_url: Optional[str]
-    latitude: float
-    longitude: float
-    location_name: Optional[str]
-    description: Optional[str]
-    shared_at: datetime
-    objects_count: int    # computed from relationships
-    detected_objects: Optional[List] = None
-
-    class Config:
-        from_attributes = True
-
 # 4. Lightweight map pin — used for map rendering (no heavy data)
 class MapMarkerResponse(BaseModel):
     id: int
