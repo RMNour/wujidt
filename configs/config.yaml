@@ -6,7 +6,7 @@ sam:
 
 # YOLO Settings 
 yolo:
-  model_name: "yolov8x.pt"  
+  model_name: "yolo11x.pt"  
   confidence: 0.15  
 
 # Processing Settings
