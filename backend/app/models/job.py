@@ -1,21 +1,21 @@
-from sqlalchemy import Column, Integer, String , DateTime ,ForeignKey , Numeric, Enum
+from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, Numeric, Enum
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
 from app.database import Base
 from app.enum import JobStatus
 
 
-
 class Job(Base):
     __tablename__ = "jobs"
-    id = Column(Integer, primary_key = True, index =True)
-    image_id = Column (Integer, ForeignKey("images.id" , ondelete="CASCADE"),nullable = False )
-    status = Column (Enum(JobStatus), default=JobStatus.QUEUED, nullable=False)
-    processed_count = Column(Integer, nullable = True)
-    total_count = Column(Integer, nullable = True)
-    error_msg = Column(String, nullable = True)
+    id = Column(Integer, primary_key=True, index=True)
+    image_id = Column(Integer, ForeignKey("images.id", ondelete="CASCADE"), nullable=False)
+    status = Column(Enum(JobStatus), default=JobStatus.QUEUED, nullable=False)
+    processed_count = Column(Integer, nullable=True)
+    total_count = Column(Integer, nullable=True)
+    error_msg = Column(String, nullable=True)
+    last_step = Column(String, nullable=True)
     created_at = Column(DateTime, server_default=func.now())
-    completed_at = Column(DateTime, nullable = True)
+    completed_at = Column(DateTime, nullable=True)
 
-    #RelationShips
-    image = relationship("Image",back_populates="job")
+    # Relationships
+    image = relationship("Image", back_populates="job")

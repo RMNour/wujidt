@@ -209,7 +209,7 @@ class ObjectSegmenter:
                 print(f"   Error during segmentation: {e}")
                 import traceback
                 traceback.print_exc()
-                return {"num_objects": 0, "objects": [], "output_dir": image_output_dir}
+                raise RuntimeError(f"segment_image failed: {e}") from e
             
             masks = result['masks']
             labels = result['labels']
@@ -397,7 +397,7 @@ class ObjectSegmenter:
             print(f"   Fatal error processing image: {e}")
             import traceback
             traceback.print_exc()
-            return {"num_objects": 0, "objects": [], "output_dir": output_dir}
+            raise
     
     def process_batch(self, input_dir: str, output_dir: str, skip_processed: bool = True, verbose: bool = True):
         """Process multiple images with skip logic"""

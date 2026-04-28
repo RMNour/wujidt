@@ -15,12 +15,15 @@ celery_app = Celery(
 )
 
 celery_app.conf.update(
-    task_serializer = "json",
-    accept_contnet = ["json"],
-    result_serializer = "json",
-    timezone = "UTC",
-    enable_uts = True,
-    result_expires =3600
+    task_serializer="json",
+    accept_content=["json"],
+    result_serializer="json",
+    timezone="UTC",
+    enable_utc=True,
+    result_expires=3600,
+    # Re-queue task if worker dies mid-execution (fixes Flutter-exit drop)
+    task_acks_late=True,
+    task_reject_on_worker_lost=True,
 )
 
 @worker_ready.connect

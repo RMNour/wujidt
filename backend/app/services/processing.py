@@ -74,34 +74,40 @@ class ImageProcessor:
         return detected_obj
     
     def process(self) -> dict:
+        self.last_step = "init"
         os.makedirs(self.output_dir, exist_ok=True)
-        
+
         redis_client.hset(self.redis_key, mapping={
             "status": "PROCESSING",
             "current": 0,
             "total": 0,
-            "current_label": "Starting..."
+            "current_label": "Starting...",
+            "last_step": "init",
         })
         redis_client.expire(self.redis_key, 3600)
-        
+
         self.job.status = JobStatus.PROCESSING
         self.db.commit()
-        
+
+        self.last_step = "segmentation"
+        redis_client.hset(self.redis_key, "last_step", "segmentation")
         result = self.segmenter.process_image(
             image_path=self.image_path,
             output_dir=self.output_dir,
         )
-        
+
         objects = result.get("objects", [])
         total = len(objects)
-        
+
         redis_client.hset(self.redis_key, mapping={
             "status": "PROCESSING",
             "current": 0,
             "total": total,
-            "current_label": "Running Gemini..."
+            "current_label": "Running Gemini...",
+            "last_step": "gemini_analysis",
         })
-        
+
+        self.last_step = "gemini_analysis"
         for idx, obj_data in enumerate(objects, start=1):
             label = obj_data["class"]
             try:
@@ -111,18 +117,18 @@ class ImageProcessor:
                 print(f"    Gemini error for {label}: {e}")
                 obj_data["gemini"] = {"error": str(e)}
             print(obj_data["gemini"])
+
+            self.last_step = f"saving_object_{idx}"
             self.save_detected_object(obj_data)
-            
-            self.update_progress_redis(
-            current=idx,
-            total=total,
-            label=label
-            )
-            
+
+            self.update_progress_redis(current=idx, total=total, label=label)
+
+        self.last_step = "db_commit"
         self.db.commit()
         print(f"    Saved {len(objects)} objects to database")
         self.update_annotated_url(result["output_dir"])
 
+        self.last_step = "saving_background"
         clean_bg = result.get("clean_background_path")
         if clean_bg:
             image = self.db.query(Image).filter(Image.id == self.job.image_id).first()
@@ -130,18 +136,22 @@ class ImageProcessor:
                 image.background = f"/{result['output_dir'].lstrip('./')}/{clean_bg}"
                 self.db.commit()
                 print(f"    Updated background: {image.background}")
-        
+
+        self.last_step = "completed"
         redis_client.hset(self.redis_key, mapping={
             "status": "COMPLETED",
             "current": result["num_objects"],
             "total": result["num_objects"],
-            "current_label": "Done"
+            "current_label": "Done",
+            "last_step": "completed",
         })
-        
+
         return {
             "num_objects": result["num_objects"],
             "output_dir": result["output_dir"],
-            "objects": objects
+            "clean_background_path": clean_bg,
+            "objects": objects,
+            "last_step": self.last_step,
         }
     
     @staticmethod
