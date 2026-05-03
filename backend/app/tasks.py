@@ -9,6 +9,7 @@ from app.enum import JobStatus
 from app.models.detected_objects import DetectedObject
 from app.models.images import Image
 from app.models.job import Job
+from app.models.user import User  
 from app.services.processing import ImageProcessor
 from app.services.embedding import get_embedding
 from sense.segment.segmentation import ObjectSegmenter
@@ -27,6 +28,9 @@ if not os.path.exists(sam_checkpoint):
 segmenter = ObjectSegmenter(sam_model_path=sam_checkpoint)
 
 
+_MAX_ATTEMPTS = 4  # max_retries=3 means 4 total attempts
+
+
 @celery_app.task(bind=True, max_retries=3)
 def process_image_task(self, job_id: int):
     last_step = "init"
@@ -34,21 +38,20 @@ def process_image_task(self, job_id: int):
     db = SessionLocal()
 
     try:
-        logger.info(f"[job:{job_id}] Starting (attempt {self.request.retries + 1}/4)")
-
         last_step = "loading_job"
         job = db.query(Job).filter(Job.id == job_id).first()
         if not job:
             logger.error(f"[job:{job_id}] Job record not found in database")
             return {"error": f"Job {job_id} not found"}
 
-        # Reset error state on retry attempts
-        if self.request.retries > 0:
-            logger.info(f"[job:{job_id}] Retry {self.request.retries}/3 — resetting to PROCESSING")
-            job.error_msg = None
-
+        # Increment attempt counter in DB so OOM-killed restarts don't reset it
+        job.attempt_count = (job.attempt_count or 0) + 1
+        if job.attempt_count > 1:
+            job.error_msg = None  # clear previous error on retry
         job.status = JobStatus.PROCESSING
         db.commit()
+
+        logger.info(f"[job:{job_id}] Starting (attempt {job.attempt_count}/{_MAX_ATTEMPTS})")
 
         last_step = "loading_image"
         image = db.query(Image).filter(Image.id == job.image_id).first()
@@ -113,10 +116,17 @@ def process_image_task(self, job_id: int):
         if processor is not None and hasattr(processor, "last_step"):
             last_step = processor.last_step
 
-        is_final_attempt = self.request.retries >= self.max_retries
+        # Use DB-persisted attempt_count so OOM-killed restarts don't reset the counter
+        try:
+            job_for_update = db.query(Job).filter(Job.id == job_id).first()
+            current_attempt = job_for_update.attempt_count if job_for_update else _MAX_ATTEMPTS
+        except Exception:
+            current_attempt = _MAX_ATTEMPTS  # assume final if DB unreachable
+
+        is_final_attempt = current_attempt >= _MAX_ATTEMPTS
         logger.error(
             f"[job:{job_id}] FAILED at step '{last_step}' "
-            f"(attempt {self.request.retries + 1}/4, final={is_final_attempt}): {e}",
+            f"(attempt {current_attempt}/{_MAX_ATTEMPTS}, final={is_final_attempt}): {e}",
             exc_info=True,
         )
 
@@ -134,8 +144,9 @@ def process_image_task(self, job_id: int):
 
         if is_final_attempt:
             ImageProcessor.cleanup_progress(job_id)
+            raise e  # ack the message; don't re-queue
 
-        raise self.retry(exc=e, countdown=5 * (2 ** self.request.retries))
+        raise self.retry(exc=e, countdown=5 * (2 ** (current_attempt - 1)))
 
     finally:
         db.close()

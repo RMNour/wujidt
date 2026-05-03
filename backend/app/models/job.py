@@ -12,6 +12,7 @@ class Job(Base):
     status = Column(Enum(JobStatus), default=JobStatus.QUEUED, nullable=False)
     processed_count = Column(Integer, nullable=True)
     total_count = Column(Integer, nullable=True)
+    attempt_count = Column(Integer, nullable=False, default=0, server_default="0")
     error_msg = Column(String, nullable=True)
     last_step = Column(String, nullable=True)
     created_at = Column(DateTime, server_default=func.now())

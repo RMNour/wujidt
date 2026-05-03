@@ -54,10 +54,8 @@ services:
       - redis
       - backend
     restart: always
-    deploy:
-      resources:
-        limits:
-          memory: 8G
+    mem_limit: 3g
+    memswap_limit: 5g
 
 volumes:
   postgres_data:
