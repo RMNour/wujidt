@@ -5,7 +5,7 @@ from datetime import datetime
 from app.database import get_db
 from app.models.images import Image
 from app.models.user import User
-from app.schemas.image import ImagePublish, ImageResponse
+from app.schemas.image import ImagePublish, ImageResponse, ImageListResponse, ImageWithObjectsResponse, FeedResponse
 from app.schemas.detected_objects import DetectedObjectsListResponse
 from app.services.auth import get_current_user
 
@@ -51,7 +51,7 @@ def unpublish_image(image_id: int,
     return {"message": "Image unpublished successfully"}
 
 # Public feed: all public images, newest first, paginated
-@router.get("/feed", response_model=List[DetectedObjectsListResponse])
+@router.get("/feed", response_model=FeedResponse)
 def get_public_feed(page: int = 1, limit: int = 20,
                     db: Session = Depends(get_db)):
     offset = (page - 1) * limit
@@ -59,14 +59,15 @@ def get_public_feed(page: int = 1, limit: int = 20,
         Image.is_public == True
     ).order_by(Image.shared_at.desc()).offset(offset).limit(limit).all()
 
-    return [
-        DetectedObjectsListResponse(
-            image_id=img.id,
+    items = [
+        ImageWithObjectsResponse(
+            **ImageResponse.model_validate(img).model_dump(),
             objects=img.objects,
-            total=len(img.objects),
+            objects_total=len(img.objects),
         )
         for img in images
     ]
+    return FeedResponse(images=items, total=len(items))
 
 # Single public image detail
 @router.get("/{image_id}/public", response_model=DetectedObjectsListResponse)
