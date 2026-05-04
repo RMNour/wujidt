@@ -13,7 +13,7 @@ router = APIRouter()
 
 # Publish: mark image as public + attach location
 @router.post("/{image_id}/publish", response_model=ImageResponse)
-def publish_image(image_id: int, data: ImagePublish,
+def publish_image(image_id: int,
                   current_user: User = Depends(get_current_user),
                   db: Session = Depends(get_db)):
     image = db.query(Image).filter(
@@ -26,10 +26,6 @@ def publish_image(image_id: int, data: ImagePublish,
         raise HTTPException(status_code=400, detail="Image processing not complete")
 
     image.is_public = True
-    image.latitude = data.latitude
-    image.longitude = data.longitude
-    image.location_name = data.location_name
-    image.description = data.description
     image.shared_at = datetime.utcnow()
     db.commit()
     db.refresh(image)
