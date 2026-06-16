@@ -10,6 +10,8 @@ class User(Base):
     user_name = Column(String,nullable=False)
     email = Column(String,unique=True,nullable=False)
     password = Column(String,nullable=False)
+    phone_number = Column(String, nullable=True)
+    profile_picture = Column(String, nullable=True)
     created_at = Column(DateTime, server_default=func.now())
      
     images = relationship("Image", back_populates="user")
