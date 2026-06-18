@@ -1,11 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from typing import List
 from datetime import datetime
 from app.database import get_db
 from app.models.images import Image
 from app.models.user import User
-from app.schemas.image import ImagePublish, ImageResponse, ImageListResponse, ImageWithObjectsResponse, FeedResponse
+from app.schemas.image import ImagePublish, ImageResponse, ImageListResponse
 from app.schemas.detected_objects import DetectedObjectsListResponse
 from app.services.auth import get_current_user
 
@@ -47,23 +46,14 @@ def unpublish_image(image_id: int,
     return {"message": "Image unpublished successfully"}
 
 # Public feed: all public images, newest first, paginated
-@router.get("/feed", response_model=FeedResponse)
+@router.get("/feed", response_model=ImageListResponse)
 def get_public_feed(page: int = 1, limit: int = 20,
                     db: Session = Depends(get_db)):
     offset = (page - 1) * limit
     images = db.query(Image).filter(
         Image.is_public == True
     ).order_by(Image.shared_at.desc()).offset(offset).limit(limit).all()
-
-    items = [
-        ImageWithObjectsResponse(
-            **ImageResponse.model_validate(img).model_dump(),
-            objects=img.objects,
-            objects_total=len(img.objects),
-        )
-        for img in images
-    ]
-    return FeedResponse(images=items, total=len(items))
+    return ImageListResponse(images=images, total=len(images))
 
 # Single public image detail
 @router.get("/{image_id}/public", response_model=DetectedObjectsListResponse)
@@ -80,18 +70,11 @@ def get_public_image(image_id: int, db: Session = Depends(get_db)):
     )
 
 # My shared images
-@router.get("/my-shared", response_model=List[DetectedObjectsListResponse])
+@router.get("/my-shared", response_model=ImageListResponse)
 def get_my_shared(current_user: User = Depends(get_current_user),
                   db: Session = Depends(get_db)):
     images = db.query(Image).filter(
         Image.user_id == current_user.id,
         Image.is_public == True
     ).order_by(Image.shared_at.desc()).all()
-    return [
-        DetectedObjectsListResponse(
-            image_id=img.id,
-            objects=img.objects,
-            total=len(img.objects),
-        )
-        for img in images
-    ]
+    return ImageListResponse(images=images, total=len(images))

@@ -1,7 +1,6 @@
 from pydantic import BaseModel
 from typing import Optional , List
 from datetime import datetime
-from app.schemas.detected_objects import DetectedObjectResponse
 
 class ImageUploadResponse(BaseModel):
     id:int
@@ -57,10 +56,3 @@ class LocationBoundsRequest(BaseModel):
     east: float   # max longitude
     west: float   # min longitude
 
-class ImageWithObjectsResponse(ImageResponse):
-    objects: List[DetectedObjectResponse] = []
-    objects_total: int = 0
-
-class FeedResponse(BaseModel):
-    images: List[ImageWithObjectsResponse]
-    total: int
