@@ -6,6 +6,7 @@ class UserCreate(BaseModel):
     user_name : str
     email : EmailStr
     password : str
+    phone_number: Optional[str] = None
     
 class UserResponse(BaseModel):
     id : int

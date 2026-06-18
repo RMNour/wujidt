@@ -20,7 +20,8 @@ def signup(user : UserCreate , db : Session =  Depends(get_db)):
    db_user = User(
        email = user.email,
        password = hashed_password,
-       user_name = user.user_name)
+       user_name = user.user_name,
+       phone_number = user.phone_number)
    
    db.add(db_user)
    db.commit()
