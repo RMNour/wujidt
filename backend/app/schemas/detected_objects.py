@@ -38,7 +38,8 @@ class SearchResultItem(BaseModel):
     object: DetectedObjectResponse
     similarity: float
     original_image_url: str
-    user_name: str
+    publisher_username: str
+    publisher_phone: Optional[str] = None
     location_name: Optional[str] = None
     
     class Config:

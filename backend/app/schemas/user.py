@@ -36,6 +36,7 @@ class ChangePasswordRequest(BaseModel):
 
 class UserProfileResponse(BaseModel):
     user_name: str
+    phone_number: Optional[str] = None
     profile_picture: Optional[str] = None
     public_images: List[Any] = []
     class Config:

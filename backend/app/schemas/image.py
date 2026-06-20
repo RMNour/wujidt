@@ -1,6 +1,7 @@
 from pydantic import BaseModel
 from typing import Optional , List
 from datetime import datetime
+from app.schemas.detected_objects import DetectedObjectResponse
 
 class ImageUploadResponse(BaseModel):
     id:int
@@ -39,6 +40,17 @@ class ImageResponse(BaseModel):
 class ImageListResponse(BaseModel):
     images : List[ImageResponse]
     total:int
+
+class ImageWithObjectsResponse(ImageResponse):
+    objects: List[DetectedObjectResponse] = []
+    objects_total: int = 0
+    publisher_username: Optional[str] = None
+    publisher_phone: Optional[str] = None
+    publisher_profile_picture: Optional[str] = None
+
+class ImageWithObjectsListResponse(BaseModel):
+    images: List[ImageWithObjectsResponse]
+    total: int
 
 # 4. Lightweight map pin — used for map rendering (no heavy data)
 class MapMarkerResponse(BaseModel):

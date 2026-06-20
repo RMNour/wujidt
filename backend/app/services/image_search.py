@@ -86,8 +86,9 @@ def search_similar_objects(
                 object=DetectedObjectResponse.model_validate(detected_obj),
                 similarity=round(float(row.similarity), 4),
                 original_image_url=detected_obj.image.original_url,
-                user_name=detected_obj.image.user.user_name
-                # location_name=detected_obj.image.location_name
+                publisher_username=detected_obj.image.user.user_name,
+                publisher_phone=detected_obj.image.user.phone_number,
+                location_name=detected_obj.image.location_name
             ))
 
     return results

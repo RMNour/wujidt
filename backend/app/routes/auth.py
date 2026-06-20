@@ -58,6 +58,7 @@ def get_profile(db: Session = Depends(get_db), current_user: User = Depends(get_
     ).order_by(Image.shared_at.desc()).all()
     return UserProfileResponse(
         user_name=current_user.user_name,
+        phone_number=current_user.phone_number,
         profile_picture=current_user.profile_picture,
         public_images=[ImageResponse.model_validate(img) for img in public_images]
     )
@@ -68,6 +69,7 @@ async def update_profile(
     user_name: Optional[str] = Form(None),
     phone_number: Optional[str] = Form(None),
     profile_picture: Optional[UploadFile] = File(None),
+    remove_profile_picture: Optional[str] = Form(None),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -75,7 +77,11 @@ async def update_profile(
         current_user.user_name = user_name
     if phone_number is not None:
         current_user.phone_number = phone_number
-    if profile_picture is not None:
+    if remove_profile_picture == "null":
+        if current_user.profile_picture:
+            delete_file(current_user.profile_picture)
+        current_user.profile_picture = None
+    elif profile_picture is not None:
         validate_image(profile_picture)
         if current_user.profile_picture:
             delete_file(current_user.profile_picture)
