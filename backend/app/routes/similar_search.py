@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Query
 from sqlalchemy.orm import Session
 from app.database import get_db
-from app.services.embedding import get_embedding_from_bytes
+from app.services.embedding import get_embedding_from_bytes, get_text_embedding
 from app.services.image_search import search_similar_objects, is_valid_search_image
 from app.services.object_detector import detect_objects_in_bytes
 from app.schemas.detected_objects import SearchResponse
@@ -61,4 +61,33 @@ async def search_by_image(
         results=results,
         total_found=len(results),
         detected_label=object_label
+    )
+
+
+@router.get("/text", response_model=SearchResponse)
+def search_by_text(
+    q: str = Query(..., description="Text query to search for matching objects"),
+    limit: int = 10,
+    threshold: float = Query(default=0.2, description="Minimum similarity score (cross-modal scores are lower than image-to-image)"),
+    db: Session = Depends(get_db)
+):
+    if not q.strip():
+        raise HTTPException(status_code=400, detail="Query cannot be empty")
+
+    try:
+        query_embedding = get_text_embedding(q)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to encode text: {str(e)}")
+
+    results = search_similar_objects(
+        db=db,
+        query_embedding=query_embedding,
+        limit=limit,
+        threshold=threshold,
+    )
+
+    return SearchResponse(
+        results=results,
+        total_found=len(results),
+        detected_label=None
     )
