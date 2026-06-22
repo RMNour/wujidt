@@ -5,6 +5,7 @@ import tempfile
 import io
 import os
 import numpy as np
+from app.utils import get_device
 
 _yolo = None
 
@@ -12,8 +13,10 @@ _yolo = None
 def _load_yolo():
     global _yolo
     if _yolo is None:
-        print("Loading YOLO for search...")
+        device = get_device()
+        print(f"Loading YOLO for search on {device}...")
         _yolo = YOLO("yolov8n.pt")
+        _yolo.to(device)
         print("YOLO loaded!")
     return _yolo
 

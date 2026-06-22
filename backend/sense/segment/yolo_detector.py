@@ -5,24 +5,27 @@ Handles object detection using YOLOv8
 
 import numpy as np
 from ultralytics import YOLO
+from app.utils import get_device
+
 
 class YOLODetector:
     def __init__(self, model_name: str = "yolov8n.pt", confidence: float = 0.25):
         """
         Initialize YOLO detector
-        
+
         Args:
             model_name: YOLO model variant (yolov8n, yolov8s, yolov8m, yolov8l, yolov8x)
             confidence: Minimum confidence threshold (0-1)
         """
         self.model_name = model_name
         self.confidence = confidence
-        
-        print(f"Loading YOLO ({model_name})...")
-        
-        # Load YOLO model (auto-downloads if not present)
+        self.device = get_device()
+
+        print(f"Loading YOLO ({model_name}) on {self.device}...")
+
         self.model = YOLO(model_name)
-        
+        self.model.to(self.device)
+
         print(f" YOLO loaded successfully")
         print(f"  Can detect {len(self.model.names)} classes")
         print(f"  Confidence threshold: {confidence}")

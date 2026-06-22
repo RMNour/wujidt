@@ -6,10 +6,11 @@ import cv2
 import torch
 import numpy as np
 from segment_anything import sam_model_registry, SamPredictor
+from app.utils import get_device
 
 class SAMModel:
     def __init__(self, model_path: str, model_type: str = "vit_b", device: str = "cuda"):
-        self.device = device if torch.cuda.is_available() else "cpu"
+        self.device = get_device()
         self.model_type = model_type
         self.model_path = model_path
         print(f"Loading SAM ({model_type}) on {self.device}...")
