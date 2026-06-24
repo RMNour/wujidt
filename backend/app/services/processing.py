@@ -1,5 +1,6 @@
 import os
 import redis
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from sqlalchemy.orm import Session
 from app.models.job import Job
 from app.models.detected_objects import DetectedObject
@@ -108,20 +109,26 @@ class ImageProcessor:
         })
 
         self.last_step = "gemini_analysis"
-        for idx, obj_data in enumerate(objects, start=1):
-            label = obj_data["class"]
-            try:
-                gemini_result = analyze_object_image(obj_data.get("object_path"))
-                obj_data["gemini"] = gemini_result
-            except Exception as e:
-                print(f"    Gemini error for {label}: {e}")
-                obj_data["gemini"] = {"error": str(e)}
-            print(obj_data["gemini"])
+        completed = 0
+        with ThreadPoolExecutor(max_workers=5) as executor:
+            future_to_obj = {
+                executor.submit(analyze_object_image, obj_data.get("object_path")): obj_data
+                for obj_data in objects
+            }
+            for future in as_completed(future_to_obj):
+                obj_data = future_to_obj[future]
+                label = obj_data["class"]
+                try:
+                    obj_data["gemini"] = future.result()
+                except Exception as e:
+                    print(f"    Gemini error for {label}: {e}")
+                    obj_data["gemini"] = {"error": str(e)}
+                print(obj_data["gemini"])
 
-            self.last_step = f"saving_object_{idx}"
-            self.save_detected_object(obj_data)
-
-            self.update_progress_redis(current=idx, total=total, label=label)
+                completed += 1
+                self.last_step = f"saving_object_{completed}"
+                self.save_detected_object(obj_data)
+                self.update_progress_redis(current=completed, total=total, label=label)
 
         self.last_step = "db_commit"
         self.db.commit()
