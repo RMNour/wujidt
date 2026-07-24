@@ -21,16 +21,37 @@ def enable_pgvector(dbapi_conn, connection_record):
 def init_db():
     Base.metadata.create_all(bind=engine)
     print("Database tables created!")
-    
+
     with engine.connect() as conn:
+        conn.execute(text("CREATE EXTENSION IF NOT EXISTS postgis"))
+
+        conn.execute(text("""
+            ALTER TABLE images
+            ADD COLUMN IF NOT EXISTS location geography(POINT, 4326)
+        """))
+
+        conn.execute(text("""
+            CREATE INDEX IF NOT EXISTS images_location_gist_idx
+            ON images USING GIST (location)
+        """))
+
+        conn.execute(text("""
+            UPDATE images
+            SET location = ST_MakePoint(longitude, latitude)::geography
+            WHERE latitude IS NOT NULL
+              AND longitude IS NOT NULL
+              AND location IS NULL
+        """))
+
         conn.execute(text("""
             CREATE INDEX IF NOT EXISTS detected_object_embedding_idx
             ON detected_object
             USING hnsw (embedding vector_cosine_ops)
             WITH (m = 16, ef_construction = 64)
         """))
+
         conn.commit()
-        print("HNSW index created!")
+        print("PostGIS extension, spatial index, and HNSW index ready!")
 
 
 

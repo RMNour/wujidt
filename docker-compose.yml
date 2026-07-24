@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: pgvector/pgvector:pg15
+    image: imresamu/postgis-and-pgvector:15-3.4
     container_name: segmentation_db
     environment:
       POSTGRES_USER: ${DB_USER:-myapp}
