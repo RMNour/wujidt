@@ -1,98 +1,40 @@
-# image-sense-ai
+# Wujidt (وجدت)
 
-## Table of Contents
-- [Overview](#overview)
-- [Installation](#installation)
-- [Usage](#usage)
-- [Contributing](#contributing)
-- [License](#license)
+**An AI-powered multimodal lost-and-found platform for Hajj & Umrah pilgrims**
+
+Wujidt lets pilgrims report and search for lost items using a photo — no text description required, no shared language needed between the person who lost an item and the staff who found it. The system automatically detects, segments, and semantically matches items using computer vision, cutting through the language barrier that makes traditional lost-and-found forms unusable in a 180+ nationality environment like Hajj.
 
 ## Overview
-Image Sense AI is a model that aims to detect all objects in an image and classify them, then find the exact object price and brand for each object detected.
 
-The pipeline will include:
-- **Image ingestion**: collect, resize, and prepare images.
-- **Object detection**: generate bounding boxes and labels.
-- **Object classification**: refine categories with a classifier.
-- **OCR**: extract brand names and price tags from the image.
-- **Indexing**: structure results (class, bounding box, brand, price) into a searchable format.
+Every year, over 2 million pilgrims from more than 180 countries gather for Hajj. Lost belongings — passports, medication, personal items — are a daily reality, and the existing infrastructure is a basic text-form portal with no matching mechanism. Wujidt replaces that with an end-to-end AI pipeline: submit a photo, get ranked visual matches in under 200ms.
 
-This project can be useful for applications such as e-commerce, inventory management, or price comparison.
+**Pipeline:** Image ingestion → YOLO11x (fine-tuned) + YOLO26 ensemble object detection → SAM segmentation → LaMa background inpainting → CLIP embedding → Gemini-based description → pgvector similarity search
 
-## Installation
+**Results (held-out evaluation):**
+- **137ms** median end-to-end search latency (160ms p95)
+- **462** indexed object crops from 71 real-world photos
+- Full asynchronous pipeline (FastAPI + Celery + Redis + PostgreSQL/pgvector)
 
-Note: The project setup is not finalized yet. Below are placeholder instructions that will be updated when the implementation begins.
-```bash
-# Clone the repository
-git clone https://github.com/your-org/image-sense-ai.git
-cd image-sense-ai
+## My Contribution — AI Detection & Segmentation
 
-# Create and activate a virtual environment
-python3 -m venv venv
-source venv/bin/activate      # On Windows: venv\Scripts\activate
+This was a 5-person team project. I was responsible for the **entire object detection and segmentation stage** of the pipeline:
 
-# Install dependencies (to be finalized)
-pip install --upgrade pip
-pip install -r requirements.txt
-```
+- Fine-tuned **YOLO11x** on a ~80,000-image dataset, and combined it in an ensemble with **YOLO26** (an off-the-shelf 80-class detector), merging both models' detections for improved coverage and accuracy
+- Implemented the **SAM (Segment Anything)**-based instance segmentation stage, using YOLO's bounding boxes as spatial prompts to generate precise object masks
+- Handled object outlining/isolation so that downstream CLIP embeddings represent clean, background-free objects rather than full cluttered scenes
 
-## Usage
+The rest of the pipeline (CLIP embedding, Gemini descriptions, FastAPI/Celery backend, pgvector search, Flutter app) was built by the rest of the team.
 
-The project is still in the design phase and there is no runnable entry point yet. Once the first executable pipeline is available, this section will be updated with concrete commands and examples. In the meantime you can review the [architecture documentation](docs/02-architecture.md) for details about the planned workflow and data artifacts.
+## Tech Stack
 
-Expected Output (planned):
+`YOLO11x` `YOLO26` `SAM (Segment Anything)` `CLIP` `Google Gemini API` `FastAPI` `Celery + Redis` `PostgreSQL + pgvector` `Docker` `Flutter`
 
-- An image with each object's label and price
+## Links
 
-![01-example](docs/img/01-example.jpg)
+- [ [Full Documentation](#)](https://docs.google.com/document/d/1tuXXsKTbhA_VSoWjkJQB5lgahR9F5H45apRE3ZEeVXQ/edit?usp=sharing)
+- [ [Figma Design](#)](https://www.figma.com/design/TklRr16XWQaDClV95NIqrG/isense?node-id=436-5856&p=f&t=Cf138ylZI8474TA3-0)
+- [ [Presentation](#)](https://www.figma.com/slides/DKVy21cuHrhJm1IQ7Upuc3)
 
-- A JSON file with details like:
-```JSON
-{
-  "class": "chair",                     
-  "bbox": [120, 80, 200, 240],         
-  "brand": "IKEA",                      
-  "price": "$49.99",                    
-  "ocr": [                              // raw OCR results 
-    {
-      "text": "IKEA",                   
-      "bbox": [125, 70, 170, 95],       
-      "confidence": 0.88,               // how sure OCR is
-      "type": "brand"                   // label it as a brand 
-    },
-    {
-      "text": "$49.99",
-      "bbox": [150, 240, 190, 260],
-      "confidence": 0.85,
-      "type": "price"
-    },
-    {
-      "text": "www.ikea.com",
-      "bbox": [300, 20, 620, 40],
-      "confidence": 0.92,
-      "type": "url"                     
-    }
-  ]
-}
-
-```
-
-## Contributing
-
-We welcome contributions from the community 
-```bash
-1-Fork this repository
-
-2-Create a feature branch (git checkout -b feature-name)
-
-3-Commit your changes (git commit -m "Add feature")
-
-4-Push to your branch (git push origin feature-name)
-
-5-Open a Pull Request
-```
 ## License
-This project is licensed under the Apache License
-See the [LICENSE](LICENSE) file for details.
 
-
+Apache License — see [LICENSE](./LICENSE) for details.
